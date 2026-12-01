@@ -7,7 +7,10 @@ import {
   FileText,
   Settings,
   LogOut,
-  Sparkles
+  Sparkles,
+  Brain,
+  CalendarDays,
+  Video
 } from 'lucide-react'
 
 import { useAuth } from '../../context/AuthContext'
@@ -20,14 +23,18 @@ export default function Sidebar({ role }) {
     { label: 'Overview', path: '/candidate/dashboard', icon: LayoutDashboard },
     { label: 'Find Jobs', path: '/candidate/jobs', icon: BriefcaseBusiness },
     { label: 'Applications', path: '/candidate/applications', icon: FileText },
-    { label: 'My Profile', path: '/candidate/profile', icon: Users }
+    { label: 'Resume Analysis', path: '/candidate/resume-analysis', icon: Sparkles },
+    { label: 'My Profile', path: '/candidate/profile', icon: Users },
+    {label: 'My Interviews',path: '/candidate/interviews',icon: CalendarDays}
   ]
 
   const recruiterLinks = [
     { label: 'Overview', path: '/recruiter/dashboard', icon: LayoutDashboard },
     { label: 'Manage Jobs', path: '/recruiter/jobs', icon: BriefcaseBusiness },
     { label: 'Candidates', path: '/recruiter/candidates', icon: Users },
-    { label: 'Applications', path: '/recruiter/applications', icon: FileText }
+    { label: 'Applications', path: '/recruiter/applications', icon: FileText },
+    {label: 'AI Interview Studio',path: '/recruiter/interview-studio',icon: Brain},
+    {label: 'Interview Schedule',path: '/recruiter/interviews',icon: Video}
   ]
 
   const links = role === 'recruiter'

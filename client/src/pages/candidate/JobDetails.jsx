@@ -1,7 +1,19 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, MapPin, Briefcase, Building2, Send } from 'lucide-react'
+import {
+  ArrowLeft,
+  MapPin,
+  Briefcase,
+  Building2,
+  Send,
+  Sparkles,
+  Brain,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Lightbulb
+} from 'lucide-react'
 
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import api from '../../services/api'
@@ -18,6 +30,11 @@ export default function JobDetails() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
+  // AI matching state
+  const [match, setMatch] = useState(null)
+  const [matchLoading, setMatchLoading] = useState(false)
+  const [matchError, setMatchError] = useState('')
+
   useEffect(() => {
     const fetchJob = async () => {
       try {
@@ -32,6 +49,44 @@ export default function JobDetails() {
 
     fetchJob()
   }, [id])
+
+  // Load previously generated AI match
+  useEffect(() => {
+    const fetchExistingMatch = async () => {
+      setMatch(null)
+      setMatchError('')
+
+      try {
+        const { data } = await api.get(`/job-matches/${id}`)
+        setMatch(data.match)
+      } catch (err) {
+        // A 404 simply means no match has been generated yet.
+        if (err.response?.status !== 404) {
+          setMatchError(
+            err.response?.data?.message || 'Unable to load saved match'
+          )
+        }
+      }
+    }
+
+    if (id) fetchExistingMatch()
+  }, [id])
+
+  const handleGenerateMatch = async () => {
+    setMatchLoading(true)
+    setMatchError('')
+
+    try {
+      const { data } = await api.post(`/job-matches/${id}/match`)
+      setMatch(data.match)
+    } catch (err) {
+      setMatchError(
+        err.response?.data?.message || 'Unable to generate AI job match'
+      )
+    } finally {
+      setMatchLoading(false)
+    }
+  }
 
   const handleApply = async (e) => {
     e.preventDefault()
@@ -59,6 +114,18 @@ export default function JobDetails() {
     } finally {
       setApplying(false)
     }
+  }
+
+  const getScoreColor = (score) => {
+    if (score >= 75) return 'text-green-600'
+    if (score >= 50) return 'text-yellow-600'
+    return 'text-red-600'
+  }
+
+  const getScoreLabel = (score) => {
+    if (score >= 75) return 'Strong Match'
+    if (score >= 50) return 'Moderate Match'
+    return 'Low Match'
   }
 
   if (loading) {
@@ -94,71 +161,264 @@ export default function JobDetails() {
       </button>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6">
-          <div className="flex flex-wrap justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                {job.title}
-              </h1>
 
-              <p className="text-slate-500 mt-2 flex items-center gap-2">
-                <Building2 size={17} />
-                {job.companyName}
-              </p>
-            </div>
+        {/* LEFT COLUMN */}
+        <div className="lg:col-span-2 space-y-6">
 
-            <span className="h-fit bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm">
-              {job.status}
-            </span>
-          </div>
+          {/* JOB DETAILS */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6">
+            <div className="flex flex-wrap justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">
+                  {job.title}
+                </h1>
 
-          <div className="flex flex-wrap gap-5 text-sm text-slate-500 mt-6">
-            <span className="flex items-center gap-2">
-              <MapPin size={17} /> {job.location}
-            </span>
-
-            <span className="flex items-center gap-2">
-              <Briefcase size={17} /> {job.employmentType}
-            </span>
-
-            <span>{job.workplace}</span>
-          </div>
-
-          <hr className="my-6 border-slate-200" />
-
-          <h2 className="font-bold text-lg">Job Description</h2>
-          <p className="text-slate-600 whitespace-pre-line leading-7 mt-3">
-            {job.description}
-          </p>
-
-          {job.skills?.length > 0 && (
-            <div className="mt-7">
-              <h2 className="font-bold text-lg">Required Skills</h2>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {job.skills.map((skill, index) => (
-                  <span
-                    key={index}
-                    className="bg-slate-100 text-slate-700 px-3 py-2 rounded-lg text-sm"
-                  >
-                    {skill}
-                  </span>
-                ))}
+                <p className="text-slate-500 mt-2 flex items-center gap-2">
+                  <Building2 size={17} />
+                  {job.companyName}
+                </p>
               </div>
-            </div>
-          )}
 
-          {job.requirements?.length > 0 && (
-            <div className="mt-7">
-              <h2 className="font-bold text-lg">Requirements</h2>
-              <ul className="list-disc pl-5 mt-3 space-y-2 text-slate-600">
-                {job.requirements.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
+              <span className="h-fit bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm">
+                {job.status}
+              </span>
             </div>
-          )}
+
+            <div className="flex flex-wrap gap-5 text-sm text-slate-500 mt-6">
+              <span className="flex items-center gap-2">
+                <MapPin size={17} /> {job.location}
+              </span>
+
+              <span className="flex items-center gap-2">
+                <Briefcase size={17} /> {job.employmentType}
+              </span>
+
+              <span>{job.workplace}</span>
+            </div>
+
+            <hr className="my-6 border-slate-200" />
+
+            <h2 className="font-bold text-lg">Job Description</h2>
+            <p className="text-slate-600 whitespace-pre-line leading-7 mt-3">
+              {job.description}
+            </p>
+
+            {job.skills?.length > 0 && (
+              <div className="mt-7">
+                <h2 className="font-bold text-lg">Required Skills</h2>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {job.skills.map((skill, index) => (
+                    <span
+                      key={index}
+                      className="bg-slate-100 text-slate-700 px-3 py-2 rounded-lg text-sm"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {job.requirements?.length > 0 && (
+              <div className="mt-7">
+                <h2 className="font-bold text-lg">Requirements</h2>
+                <ul className="list-disc pl-5 mt-3 space-y-2 text-slate-600">
+                  {job.requirements.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* AI JOB MATCH */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <div className="bg-purple-100 text-purple-700 p-2 rounded-xl">
+                    <Sparkles size={20} />
+                  </div>
+
+                  <h2 className="text-xl font-bold text-slate-900">
+                    AI Job Match
+                  </h2>
+                </div>
+
+                <p className="text-sm text-slate-500 mt-2">
+                  Compare your uploaded resume with this job using AI.
+                </p>
+              </div>
+
+              <button
+                onClick={handleGenerateMatch}
+                disabled={matchLoading}
+                className="flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white px-4 py-3 rounded-xl font-semibold text-sm"
+              >
+                {matchLoading ? (
+                  <RefreshCw size={17} className="animate-spin" />
+                ) : (
+                  <Brain size={17} />
+                )}
+
+                {matchLoading
+                  ? 'Analyzing...'
+                  : match
+                    ? 'Recalculate Match'
+                    : 'Generate AI Match'}
+              </button>
+            </div>
+
+            {matchError && (
+              <div className="mt-5 bg-red-50 text-red-700 border border-red-200 rounded-xl p-4 text-sm">
+                {matchError}
+              </div>
+            )}
+
+            {matchLoading && (
+              <div className="mt-6 bg-purple-50 rounded-xl p-6 text-center">
+                <Sparkles
+                  size={28}
+                  className="mx-auto text-purple-600 animate-pulse"
+                />
+                <p className="font-semibold text-purple-800 mt-3">
+                  AI is analyzing your resume...
+                </p>
+                <p className="text-sm text-purple-600 mt-1">
+                  Comparing your skills and experience with job requirements.
+                </p>
+              </div>
+            )}
+
+            {!match && !matchLoading && !matchError && (
+              <div className="mt-6 bg-slate-50 rounded-xl p-6 text-center">
+                <Brain size={32} className="mx-auto text-slate-400" />
+                <p className="font-semibold text-slate-700 mt-3">
+                  Discover your job compatibility
+                </p>
+                <p className="text-sm text-slate-500 mt-1">
+                  Generate an AI match to see your compatibility score,
+                  matched skills and areas to improve.
+                </p>
+              </div>
+            )}
+
+            {match && !matchLoading && (
+              <div className="mt-6 space-y-6">
+
+                {/* SCORE */}
+                <div className="bg-slate-50 rounded-xl p-5 flex flex-col sm:flex-row items-center gap-5">
+                  <div className="relative w-28 h-28 flex items-center justify-center rounded-full border-8 border-purple-100">
+                    <div className="text-center">
+                      <p className={`text-3xl font-bold ${getScoreColor(match.matchScore)}`}>
+                        {match.matchScore}%
+                      </p>
+                      <p className="text-xs text-slate-500">Match</p>
+                    </div>
+                  </div>
+
+                  <div className="text-center sm:text-left">
+                    <h3 className={`text-xl font-bold ${getScoreColor(match.matchScore)}`}>
+                      {getScoreLabel(match.matchScore)}
+                    </h3>
+                    <p className="text-sm text-slate-600 mt-2">
+                      {match.explanation}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-2">
+                      AI-generated estimate, not a hiring decision.
+                    </p>
+                  </div>
+                </div>
+
+                {/* MATCHED SKILLS */}
+                <div>
+                  <h3 className="font-bold flex items-center gap-2 text-slate-800">
+                    <CheckCircle2 size={18} className="text-green-600" />
+                    Matched Skills
+                  </h3>
+
+                  {match.matchedSkills?.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {match.matchedSkills.map((skill, index) => (
+                        <span
+                          key={index}
+                          className="bg-green-50 text-green-700 border border-green-200 px-3 py-2 rounded-lg text-sm"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500 mt-2">
+                      No matching skills identified.
+                    </p>
+                  )}
+                </div>
+
+                {/* MISSING SKILLS */}
+                <div>
+                  <h3 className="font-bold flex items-center gap-2 text-slate-800">
+                    <AlertCircle size={18} className="text-orange-500" />
+                    Skills to Improve
+                  </h3>
+
+                  {match.missingSkills?.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {match.missingSkills.map((skill, index) => (
+                        <span
+                          key={index}
+                          className="bg-orange-50 text-orange-700 border border-orange-200 px-3 py-2 rounded-lg text-sm"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500 mt-2">
+                      No major missing skills identified.
+                    </p>
+                  )}
+                </div>
+
+                {/* EXPERIENCE */}
+                {match.relevantExperience && (
+                  <div>
+                    <h3 className="font-bold text-slate-800">
+                      Relevant Experience
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-7 mt-2">
+                      {match.relevantExperience}
+                    </p>
+                  </div>
+                )}
+
+                {/* RECOMMENDATIONS */}
+                {match.recommendations?.length > 0 && (
+                  <div>
+                    <h3 className="font-bold flex items-center gap-2 text-slate-800">
+                      <Lightbulb size={18} className="text-yellow-500" />
+                      AI Recommendations
+                    </h3>
+
+                    <ul className="mt-3 space-y-2">
+                      {match.recommendations.map((item, index) => (
+                        <li
+                          key={index}
+                          className="flex gap-2 text-sm text-slate-600"
+                        >
+                          <span className="text-purple-600">•</span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
+        {/* RIGHT COLUMN - APPLY FORM */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 h-fit">
           <h2 className="text-xl font-bold">Apply for this job</h2>
           <p className="text-sm text-slate-500 mt-2">

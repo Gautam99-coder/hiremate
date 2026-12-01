@@ -8,8 +8,10 @@ import {
   getMyJobById,
   getJobById,
   updateJob,
-  deleteJob
+  deleteJob,
+  generateJobDescription
 } from '../controllers/job.controller.js'
+
 
 import {
   jobSchema,
@@ -51,7 +53,13 @@ router.post(
   validate(jobSchema),
   createJob
 )
-
+// AI job description generator
+router.post(
+  '/generate-description',
+  protect,
+  authorize('recruiter'),
+  generateJobDescription
+)
 // Update job
 router.patch(
   '/:id',

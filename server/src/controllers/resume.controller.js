@@ -1,5 +1,8 @@
 
+import path from 'node:path'
 import cloudinary from '../config/cloudinary.js'
+import Resume from '../models/resume.js'
+import { extractResumeText } from '../utils/resumeParser.js'
 
 export const uploadResume = async (req, res) => {
   try {
@@ -10,11 +13,27 @@ export const uploadResume = async (req, res) => {
       })
     }
 
-    const extension = req.file.originalname.split('.').pop().toLowerCase()
+    const extension = path.extname(req.file.originalname)
+      .toLowerCase()
+      .replace('.', '')
 
-    const publicId = `hiremate-${req.user._id}-${Date.now()}.${extension}`
+    if (!['pdf', 'docx'].includes(extension)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only PDF and DOCX resumes are allowed'
+      })
+    }
 
-    const result = await new Promise((resolve, reject) => {
+    // Extract resume text before storing it
+    const extractedText = await extractResumeText(
+      req.file.buffer,
+      extension
+    )
+
+    // Upload original resume to Cloudinary
+    const publicId = `hiremate-${req.user._id}-${Date.now()}`
+
+    const uploadResult = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
           resource_type: 'raw',
@@ -23,23 +42,34 @@ export const uploadResume = async (req, res) => {
           public_id: publicId,
           overwrite: false
         },
-        (error, uploadResult) => {
+        (error, result) => {
           if (error) return reject(error)
-          resolve(uploadResult)
+          resolve(result)
         }
       )
 
       stream.end(req.file.buffer)
     })
 
+    // Save resume information and extracted text in MongoDB
+    const resume = await Resume.create({
+      candidate: req.user._id,
+      publicId: uploadResult.public_id,
+      originalName: req.file.originalname,
+      format: extension,
+      bytes: uploadResult.bytes,
+      extractedText
+    })
+
     return res.status(201).json({
       success: true,
-      message: 'Resume uploaded successfully',
+      message: 'Resume uploaded and parsed successfully',
       resume: {
-        publicId: result.public_id,
-        format: result.format,
-        originalName: req.file.originalname,
-        bytes: result.bytes
+        resumeId: resume._id,
+        originalName: resume.originalName,
+        format: resume.format,
+        bytes: resume.bytes,
+        uploadedAt: resume.createdAt
       }
     })
   } catch (error) {
@@ -47,7 +77,7 @@ export const uploadResume = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: 'Resume upload failed'
+      message: error.message || 'Resume upload failed'
     })
   }
 }

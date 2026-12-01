@@ -2,6 +2,9 @@
 import mongoose from 'mongoose'
 import Application from '../models/application.js'
 import Job from '../models/job.js'
+import ResumeAnalysis from '../models/resumeAnalysis.js'
+import JobMatch from '../models/jobMatch.js'
+import { sendApplicationStatusEmail } from '../services/applicationNotificationService.js'
 
 // ==========================================
 // CANDIDATE: APPLY FOR A JOB
@@ -41,7 +44,7 @@ export const applyForJob = async (req, res, next) => {
       coverLetter
     })
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'Application submitted successfully',
       application
@@ -72,7 +75,7 @@ export const getMyApplications = async (req, res, next) => {
       })
       .sort({ createdAt: -1 })
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       total: applications.length,
       applications
@@ -97,7 +100,6 @@ export const getRecruiterApplications = async (req, res, next) => {
       job: { $in: jobIds }
     }
 
-    // Optional filter by a particular job
     if (req.query.jobId) {
       if (!mongoose.isValidObjectId(req.query.jobId)) {
         return res.status(400).json({
@@ -131,10 +133,85 @@ export const getRecruiterApplications = async (req, res, next) => {
       })
       .sort({ createdAt: -1 })
 
-    res.status(200).json({
+    const candidateIds = [
+      ...new Set(
+        applications
+          .filter(app => app.candidate)
+          .map(app => app.candidate._id.toString())
+      )
+    ]
+
+    const applicationJobIds = [
+      ...new Set(
+        applications
+          .filter(app => app.job)
+          .map(app => app.job._id.toString())
+      )
+    ]
+
+    const [resumeAnalyses, jobMatches] = await Promise.all([
+      ResumeAnalysis.find({
+        candidate: { $in: candidateIds }
+      })
+        .select(
+          'candidate overallScore summary skills experienceSummary education strengths improvements recommendedRoles createdAt'
+        )
+        .sort({ createdAt: -1 })
+        .lean(),
+
+      JobMatch.find({
+        candidate: { $in: candidateIds },
+        job: { $in: applicationJobIds }
+      })
+        .select(
+          'candidate job matchScore matchedSkills missingSkills relevantExperience explanation recommendations createdAt'
+        )
+        .lean()
+    ])
+
+    const analysisMap = new Map()
+
+    for (const analysis of resumeAnalyses) {
+      const candidateId = analysis.candidate.toString()
+
+      if (!analysisMap.has(candidateId)) {
+        analysisMap.set(candidateId, analysis)
+      }
+    }
+
+    const matchMap = new Map()
+
+    for (const match of jobMatches) {
+      const key = `${match.candidate.toString()}_${match.job.toString()}`
+      matchMap.set(key, match)
+    }
+
+    const applicationsWithInsights = applications.map(application => {
+      const candidateId = application.candidate?._id?.toString()
+      const jobId = application.job?._id?.toString()
+
+      const resumeAnalysis = candidateId
+        ? analysisMap.get(candidateId) || null
+        : null
+
+      const jobMatch =
+        candidateId && jobId
+          ? matchMap.get(`${candidateId}_${jobId}`) || null
+          : null
+
+      return {
+        ...application.toObject(),
+        aiInsights: {
+          resumeAnalysis,
+          jobMatch
+        }
+      }
+    })
+
+    return res.status(200).json({
       success: true,
-      total: applications.length,
-      applications
+      total: applicationsWithInsights.length,
+      applications: applicationsWithInsights
     })
   } catch (error) {
     next(error)
@@ -153,6 +230,13 @@ export const updateApplicationStatus = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Invalid application ID'
+      })
+    }
+
+    if (typeof status !== 'string' || !status.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid application status'
       })
     }
 
@@ -176,13 +260,42 @@ export const updateApplicationStatus = async (req, res, next) => {
       })
     }
 
-    application.status = status
+    const previousStatus = application.status
+    application.status = status.trim()
+
     await application.save()
 
-    res.status(200).json({
+    // Populate candidate and job for notification
+    const updatedApplication = await Application.findById(application._id)
+      .populate('candidate', 'name email')
+      .populate('job', 'title companyName location')
+
+    // Send email only when status actually changes
+    if (
+      previousStatus !== updatedApplication.status &&
+      ['shortlisted', 'rejected', 'selected'].includes(updatedApplication.status)
+    ) {
+      try {
+        await sendApplicationStatusEmail(
+          updatedApplication,
+          updatedApplication.status
+        )
+
+        console.log(
+          `Application status email sent: ${updatedApplication.status}`
+        )
+      } catch (emailError) {
+        console.error(
+          'Application status email failed:',
+          emailError.message
+        )
+      }
+    }
+
+    return res.status(200).json({
       success: true,
       message: 'Application status updated successfully',
-      application
+      application: updatedApplication
     })
   } catch (error) {
     next(error)

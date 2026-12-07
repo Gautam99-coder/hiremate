@@ -1,11 +1,11 @@
 
 import { sendEmail } from './emailService.js'
 
-const formatDate = (date) => {
+const formatDate = (date, timeZone) => {
   return new Date(date).toLocaleString('en-IN', {
     dateStyle: 'full',
     timeStyle: 'short',
-    timeZone: 'Asia/Kolkata'
+    timeZone: timeZone || 'Asia/Kolkata'
   })
 }
 
@@ -37,7 +37,7 @@ const sendInterviewNotification = async (interview, type) => {
   const details = isCancelled
     ? '<p>Your interview has been cancelled by the recruiter. Please contact the recruitment team if you have questions.</p>'
     : `
-      <p><strong>Date:</strong> ${formatDate(interview.scheduledAt)}</p>
+      <p><strong>Date:</strong> ${formatDate(interview.scheduledAt, interview.timeZone)}</p>
       <p><strong>Duration:</strong> ${interview.durationMinutes} minutes</p>
       <p><strong>Mode:</strong> ${interview.mode}</p>
       ${

@@ -1,4 +1,4 @@
-import transporter, { getEmailProvider } from "../config/email.js";
+import getSmtpTransporter, { getEmailProvider } from "../config/email.js";
 
 const sendViaResend = async ({ from, to, subject, html }) => {
   const response = await fetch("https://api.resend.com/emails", {
@@ -71,7 +71,7 @@ export const sendEmail = async ({ to, subject, html }) => {
       return await sendViaBrevo({ from, to, subject, html });
     }
 
-    const result = await transporter.sendMail({
+    const result = await getSmtpTransporter().sendMail({
       from,
       to,
       subject,

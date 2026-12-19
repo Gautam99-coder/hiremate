@@ -1,14 +1,15 @@
 import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT || 587),
-  secure: Number(process.env.EMAIL_PORT || 587) === 465,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+export const getSmtpTransporter = () =>
+  nodemailer.createTransport({
+    host: process.env.EMAIL_HOST?.trim(),
+    port: Number(process.env.EMAIL_PORT?.trim() || 587),
+    secure: Number(process.env.EMAIL_PORT?.trim() || 587) === 465,
+    auth: {
+      user: process.env.EMAIL_USER?.trim(),
+      pass: process.env.EMAIL_PASS?.replace(/\s+/g, ""),
+    },
+  });
 
 export const getEmailProvider = () => {
   if (process.env.RESEND_API_KEY?.trim()) return "resend";
@@ -33,11 +34,11 @@ export const verifyEmailConnection = async () => {
   }
 
   try {
-    await transporter.verify();
+    await getSmtpTransporter().verify();
     console.log("✅ Email service connected (SMTP)");
   } catch (error) {
     console.error("❌ Email connection failed:", error.message);
   }
 };
 
-export default transporter;
+export default getSmtpTransporter;

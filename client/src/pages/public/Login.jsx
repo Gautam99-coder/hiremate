@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BriefcaseBusiness, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import ThemeToggle from '../../components/common/ThemeToggle'
+import { validateEmail, validatePassword } from '../../utils/formValidation'
 
 export default function Login() {
   const { login } = useAuth()
@@ -13,6 +14,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [verificationSent, setVerificationSent] = useState(false)
 
   const [form, setForm] = useState({
@@ -22,6 +24,13 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const nextErrors = {
+      email: validateEmail(form.email),
+      password: validatePassword(form.password, { min: 1 })
+    }
+    setFieldErrors(nextErrors)
+    if (nextErrors.email || nextErrors.password) return
+
     setError('')
     setLoading(true)
 
@@ -89,7 +98,7 @@ export default function Login() {
           </p>
           {location.state?.message && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{location.state.message}</p>}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form noValidate onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="login-email" className="block text-sm font-medium mb-2">
                 Email address
@@ -100,13 +109,19 @@ export default function Login() {
                 autoComplete="email"
                 required
                 value={form.email}
-                onChange={(e) => setForm({
-                  ...form,
-                  email: e.target.value
-                })}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setForm({ ...form, email: val })
+                  if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: validateEmail(val) }))
+                }}
                 placeholder="you@example.com"
                 className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
               />
+              {fieldErrors.email && (
+                <span role="alert" className="mt-1.5 block text-xs font-medium text-[#B84A44]">
+                  {fieldErrors.email}
+                </span>
+              )}
             </div>
 
             <div className="flex justify-end"><Link to="/forgot-password" className="text-sm font-medium text-blue-700 hover:text-blue-800">Forgot password?</Link></div>
@@ -122,10 +137,11 @@ export default function Login() {
                   autoComplete="current-password"
                   required
                   value={form.password}
-                  onChange={(e) => setForm({
-                    ...form,
-                    password: e.target.value
-                  })}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setForm({ ...form, password: val })
+                    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: validatePassword(val, { min: 1 }) }))
+                  }}
                   placeholder="Enter your password"
                   className="w-full border border-slate-200 rounded-xl px-4 py-3 pr-12 outline-none focus:ring-2 focus:ring-blue-500"
                 />
@@ -139,6 +155,11 @@ export default function Login() {
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
+              {fieldErrors.password && (
+                <span role="alert" className="mt-1.5 block text-xs font-medium text-[#B84A44]">
+                  {fieldErrors.password}
+                </span>
+              )}
             </div>
 
             {error && (

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BriefcaseBusiness } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import ThemeToggle from '../../components/common/ThemeToggle'
+import { validateEmail, validateFullName, validatePassword } from '../../utils/formValidation'
 
 export default function Register() {
   const { register } = useAuth()
@@ -12,6 +13,7 @@ export default function Register() {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [sent, setSent] = useState(false)
 
   const [form, setForm] = useState({
@@ -23,6 +25,14 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const nextErrors = {
+      name: validateFullName(form.name),
+      email: validateEmail(form.email),
+      password: validatePassword(form.password, { min: 8, max: 72 })
+    }
+    setFieldErrors(nextErrors)
+    if (nextErrors.name || nextErrors.email || nextErrors.password) return
+
     setError('')
     setLoading(true)
 
@@ -61,7 +71,7 @@ export default function Register() {
           Join HireMate and discover new opportunities.
         </p>
 
-        {sent ? <div role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">Account created. Check <strong>{form.email}</strong> for a verification link. You must verify your email before signing in. The link expires in 24 hours.</div> : <form onSubmit={handleSubmit} className="space-y-4">
+        {sent ? <div role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">Account created. Check <strong>{form.email}</strong> for a verification link. You must verify your email before signing in. The link expires in 24 hours.</div> : <form noValidate onSubmit={handleSubmit} className="space-y-4">
 
           <div>
             <label htmlFor="register-name" className="text-sm font-medium">Full name</label>
@@ -72,13 +82,19 @@ export default function Register() {
               minLength={2}
               maxLength={80}
               value={form.name}
-              onChange={(e) => setForm({
-                ...form,
-                name: e.target.value
-              })}
+              onChange={(e) => {
+                const val = e.target.value
+                setForm({ ...form, name: val })
+                if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: validateFullName(val) }))
+              }}
               placeholder="Your name"
               className="w-full mt-2 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
             />
+            {fieldErrors.name && (
+              <span role="alert" className="mt-1.5 block text-xs font-medium text-[#B84A44]">
+                {fieldErrors.name}
+              </span>
+            )}
           </div>
 
           <div>
@@ -89,13 +105,19 @@ export default function Register() {
               type="email"
               required
               value={form.email}
-              onChange={(e) => setForm({
-                ...form,
-                email: e.target.value
-              })}
+              onChange={(e) => {
+                const val = e.target.value
+                setForm({ ...form, email: val })
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: validateEmail(val) }))
+              }}
               placeholder="you@example.com"
               className="w-full mt-2 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
             />
+            {fieldErrors.email && (
+              <span role="alert" className="mt-1.5 block text-xs font-medium text-[#B84A44]">
+                {fieldErrors.email}
+              </span>
+            )}
           </div>
 
           <div>
@@ -108,13 +130,19 @@ export default function Register() {
               minLength={8}
               maxLength={72}
               value={form.password}
-              onChange={(e) => setForm({
-                ...form,
-                password: e.target.value
-              })}
+              onChange={(e) => {
+                const val = e.target.value
+                setForm({ ...form, password: val })
+                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: validatePassword(val, { min: 8, max: 72 }) }))
+              }}
               placeholder="At least 8 characters"
               className="w-full mt-2 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
             />
+            {fieldErrors.password && (
+              <span role="alert" className="mt-1.5 block text-xs font-medium text-[#B84A44]">
+                {fieldErrors.password}
+              </span>
+            )}
           </div>
 
           <div>

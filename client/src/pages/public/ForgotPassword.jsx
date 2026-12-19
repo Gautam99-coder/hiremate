@@ -3,15 +3,21 @@ import { Link } from 'react-router-dom'
 import { BriefcaseBusiness } from 'lucide-react'
 import ThemeToggle from '../../components/common/ThemeToggle'
 import api from '../../services/api'
+import { validateEmail } from '../../utils/formValidation'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
+  const [emailError, setEmailError] = useState('')
 
   const submit = async event => {
     event.preventDefault()
+    const msg = validateEmail(email)
+    setEmailError(msg)
+    if (msg) return
+
     setLoading(true)
     setError('')
     try {
@@ -38,9 +44,10 @@ export default function ForgotPassword() {
             If an account matches that email, reset instructions will be emailed if delivery is available. Links expire in 30 minutes.
           </p>
         ) : (
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form noValidate onSubmit={submit} className="mt-6 space-y-4">
             <label className="block text-sm font-medium text-slate-700" htmlFor="forgot-email">Email address</label>
-            <input id="forgot-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600" />
+            <input id="forgot-email" type="email" required autoComplete="email" value={email} onChange={event => { const val = event.target.value; setEmail(val); if (emailError) setEmailError(validateEmail(val)) }} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600" />
+            {emailError && <span role="alert" className="block text-xs font-medium text-[#B84A44]">{emailError}</span>}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <button disabled={loading} className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
               {loading ? 'Sending…' : 'Send reset link'}

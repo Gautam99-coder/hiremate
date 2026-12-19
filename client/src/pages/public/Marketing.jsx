@@ -623,10 +623,10 @@ function SearchPreview() {
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[#232625] sm:text-base">
-            {searched ? `Preview for “${query || 'your search'}”` : 'Live search preview'}
+            {searched ? `Demo preview for “${query || 'your search'}”` : 'Live demo search preview'}
           </h2>
           <span className="rounded-full bg-[#EFEDF4] px-3 py-1 text-[11px] font-medium text-[#5B5372]">
-            Example profile
+            Demo sample data
           </span>
         </div>
 
@@ -988,6 +988,52 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section className="reveal mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+          <div className="rounded-[2.25rem] border border-[#EAE6DD] bg-white p-6 sm:p-10">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <span className="font-hand text-2xl text-[#E58C86]">not another noisy social feed</span>
+                <h2 className="mt-1 text-3xl font-semibold text-[#232625] sm:text-4xl">
+                  Why HireMate is different
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#646A67]">
+                  We’re not a competitor to LinkedIn or large job boards—we complement them by turning applications into calm clarity, resume-based interview practice, and transparent feedback.
+                </p>
+              </div>
+              <span className="w-fit rounded-full bg-[#E8EFE8] px-3.5 py-1.5 text-xs font-medium text-[#4A6352]">
+                Demo · Built by Gautam Tharu
+              </span>
+            </div>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              <div className="rounded-3xl border border-[#EAE6DD] bg-[#FDFCF8] p-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#646A67]">Traditional Job Boards</p>
+                <p className="mt-2 font-semibold text-[#232625]">LinkedIn & Mass Portals</p>
+                <p className="mt-2 text-sm leading-6 text-[#646A67]">
+                  Great for networking and reach, but hundreds of applications often vanish without resume feedback or prep.
+                </p>
+              </div>
+              <div className="rounded-3xl border border-[#EAE6DD] bg-[#E8EFE8]/60 p-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4A6352]">HireMate’s Role</p>
+                <p className="mt-2 font-semibold text-[#232625]">Calm Signal & Interview Prep</p>
+                <p className="mt-2 text-sm leading-6 text-[#4A4F4C]">
+                  Candidates get AI resume insights + auto-expiring quiz practice; recruiters get clear skill reasoning without clutter.
+                </p>
+              </div>
+              <div className="rounded-3xl border border-[#EAE6DD] bg-[#EFEDF4]/75 p-6">
+                <p className="font-hand text-2xl leading-none text-[#5B5372]">our story</p>
+                <p className="mt-2 font-semibold text-[#232625]">Built by Gautam Tharu</p>
+                <p className="mt-2 text-sm leading-6 text-[#4A4F4C]">
+                  Created by a Full-Stack Developer to make early-career hiring kinder, clearer, and stress-free.
+                </p>
+                <Link to="/about" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#232625] underline">
+                  Read our story <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="reveal mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[2.25rem] border border-[#EAE6DD] bg-[#EFEDF4] px-6 py-12 sm:px-12">
             <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#FFB7B2]/45 blur-2xl" />
@@ -1135,17 +1181,55 @@ export function SolutionsPage() {
             ))}
           </div>
 
-          <div id="resume" className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {platformItems.map((item) => {
+          <div className="mt-12 grid gap-5 sm:grid-cols-2">
+            {[
+              {
+                id: 'resume',
+                icon: WandSparkles,
+                title: 'AI Resume Insights',
+                badge: 'For Candidates & Teams',
+                tone: 'bg-[#FFB7B2]/30 text-[#232625]',
+                desc: 'Upload PDF or DOCX resumes to surface structured technical & soft skill chips, strengths, improvement suggestions, and a clear 0–100 signal score.'
+              },
+              {
+                id: 'matching',
+                icon: Target,
+                title: 'Smart Candidate Matching',
+                badge: 'Transparent Fit',
+                tone: 'bg-[#E8EFE8] text-[#4A6352]',
+                desc: 'Instead of opaque keyword filtering, HireMate explains why a candidate fits a role—highlighting matched skills and areas to explore in conversation.'
+              },
+              {
+                id: 'interviews',
+                icon: CalendarClock,
+                title: 'Interview Studio & Prep Quiz',
+                badge: 'Practice + Live Kits',
+                tone: 'bg-[#EFEDF4] text-[#5B5372]',
+                desc: 'Recruiters get structured interview kits and scheduling; candidates can generate resume-based practice quizzes with sample answers that auto-delete if not saved.'
+              },
+              {
+                id: 'pipeline',
+                icon: Users,
+                title: 'Collaborative Pipeline',
+                badge: 'Zero Ghosting',
+                tone: 'bg-[#FFF3E6] text-[#6B4F35]',
+                desc: 'Track every applicant from submission to offer in one calm view, with instant status updates so candidates are never left guessing.'
+              }
+            ].map((item) => {
               const Icon = item.icon
               return (
-                <div key={item.title} className="rounded-3xl border border-[#EAE6DD] bg-white p-5">
-                  <span className={`inline-grid h-10 w-10 place-items-center rounded-xl ${item.tone}`}>
-                    <Icon size={18} />
-                  </span>
-                  <h3 className="mt-4 font-semibold text-[#232625]">{item.title}</h3>
-                  <p className="mt-1.5 text-sm text-[#646A67]">{item.desc}</p>
-                </div>
+                <article id={item.id} key={item.title} className="scroll-mt-24 rounded-3xl border border-[#EAE6DD] bg-white p-7 shadow-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`inline-grid h-11 w-11 place-items-center rounded-2xl ${item.tone}`}>
+                      <Icon size={20} />
+                    </span>
+                    <span className="rounded-full bg-[#FDFCF8] border border-[#EAE6DD] px-3 py-1 text-xs font-medium text-[#646A67]">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-xl font-semibold text-[#232625]">{item.title}</h3>
+                  <p className="mt-2.5 text-sm leading-7 text-[#646A67]">{item.desc}</p>
+                </article>
               )
             })}
           </div>
@@ -1182,6 +1266,27 @@ export function AboutPage() {
               </article>
             ))}
           </div>
+
+          <section className="mt-12 rounded-[2rem] border border-[#EAE6DD] bg-white p-7 sm:p-10">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-[#FFB7B2]/45 text-xl font-semibold text-[#232625]">
+                  GT
+                </div>
+                <div>
+                  <span className="font-hand text-2xl text-[#E58C86]">our story & founder</span>
+                  <h2 className="text-2xl font-semibold text-[#232625]">Gautam Tharu</h2>
+                  <p className="text-sm font-medium text-[#4A6352]">Full-Stack Developer · Creator of HireMate</p>
+                </div>
+              </div>
+              <span className="w-fit rounded-full bg-[#E8EFE8] px-3.5 py-1.5 text-xs font-medium text-[#4A6352]">
+                Demo Project
+              </span>
+            </div>
+            <p className="mt-5 text-sm leading-7 text-[#4A4F4C] sm:text-base">
+              I built HireMate because applying for jobs and reviewing resumes often feels exhausting for both sides. Rather than competing with platforms like LinkedIn or large job boards, HireMate acts as a calm companion workspace—helping candidates understand their resume, practice interview quizzes on their own skills without wasting storage, and helping teams focus on real human conversations.
+            </p>
+          </section>
 
           <div className="mt-12 rounded-[2rem] border border-[#EAE6DD] bg-[#EFEDF4] p-8 sm:p-12">
             <span className="font-hand text-2xl text-[#5B5372]">our promise</span>

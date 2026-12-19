@@ -25,6 +25,7 @@ import JobDetails from './pages/candidate/JobDetails'
 import MyApplications from './pages/candidate/MyApplication'
 import RecruiterApplications from './pages/recruiter/RecruiterApplications'
 import ResumeAnalysis from './pages/candidate/ResumeAnalysis'
+import InterviewPrep from './pages/candidate/InterviewPrep'
 import InterviewStudio from './pages/recruiter/InterviewStudio'
 import InterviewSchedule from './pages/recruiter/InterviewSchedule'
 import MyInterviews from './pages/candidate/MyInterviews'
@@ -90,6 +91,9 @@ function AppRoutes() {
         <Route
           path="/candidate/interviews"
           element={<MyInterviews />}/>
+        <Route
+          path="/candidate/interview-prep"
+          element={<InterviewPrep />} />
       </Route>
 
       {/* Recruiter routes */}

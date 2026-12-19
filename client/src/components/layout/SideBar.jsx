@@ -24,6 +24,7 @@ export default function Sidebar({ role, mobileOpen = false, onNavigate = () => {
     { label: 'Find Jobs', path: '/candidate/jobs', icon: BriefcaseBusiness },
     { label: 'Applications', path: '/candidate/applications', icon: FileText },
     { label: 'Resume Analysis', path: '/candidate/resume-analysis', icon: Sparkles },
+    { label: 'Interview Prep Quiz', path: '/candidate/interview-prep', icon: Brain },
     { label: 'My Profile', path: '/candidate/profile', icon: Users },
     {label: 'My Interviews',path: '/candidate/interviews',icon: CalendarDays}
   ]

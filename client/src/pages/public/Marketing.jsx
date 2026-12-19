@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import {
   ArrowRight,
@@ -553,9 +553,22 @@ function Footer() {
 }
 
 function MarketingShell({ children }) {
+  const { pathname, hash } = useLocation()
   useRevealOnScroll()
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+        return
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [pathname, hash])
+
   return (
-    <div className="relative min-h-screen bg-[#FDFCF8] text-[#232625]">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#FDFCF8] text-[#232625]">
       <div className="grain-overlay" aria-hidden="true" />
       <Header />
       {children}
@@ -616,7 +629,7 @@ function SearchPreview() {
               }
             />
           </label>
-          <button className="rounded-2xl bg-[#232625] px-6 py-3.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]">
+          <button className="min-h-[46px] w-full rounded-2xl bg-[#232625] px-6 py-3.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D] sm:w-auto">
             {recruiter ? 'Search talent' : 'Find a role'} <ArrowRight className="ml-1 inline" size={16} />
           </button>
         </form>
@@ -825,16 +838,16 @@ function VideoShowcase() {
               {current.title}
             </h3>
             <p className="mt-3 text-sm leading-7 text-[#4A4F4C]">{current.summary}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 to="/register?role=recruiter"
-                className="inline-flex items-center gap-2 rounded-full bg-[#232625] px-5 py-2.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#232625] px-5 py-2.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D] sm:w-auto"
               >
                 Try it free <ArrowRight size={15} />
               </Link>
               <Link
                 to="/solutions"
-                className="inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/90 px-5 py-2.5 text-sm font-medium text-[#232625] transition hover:bg-white"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#EAE6DD] bg-white/90 px-5 py-2.5 text-sm font-medium text-[#232625] transition hover:bg-white sm:w-auto"
               >
                 See workflows
               </Link>
@@ -847,6 +860,14 @@ function VideoShowcase() {
 }
 
 export function LandingPage() {
+  const { user } = useAuth()
+  const workspacePath =
+    user?.role === 'admin'
+      ? '/admin/dashboard'
+      : user?.role === 'recruiter'
+        ? '/recruiter/dashboard'
+        : '/candidate/dashboard'
+
   return (
     <MarketingShell>
       <main>
@@ -874,16 +895,16 @@ export function LandingPage() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  to="/register?role=recruiter"
-                  className="rounded-full bg-[#232625] px-7 py-3.5 text-center text-sm font-medium text-[#FDFCF8] shadow-sm transition hover:bg-[#3A3F3D]"
+                  to={user ? workspacePath : '/register?role=recruiter'}
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full bg-[#232625] px-7 py-3.5 text-center text-sm font-medium text-[#FDFCF8] shadow-sm transition hover:bg-[#3A3F3D] sm:w-auto"
                 >
-                  Start hiring calmly <ArrowRight className="ml-1.5 inline" size={16} />
+                  {user ? 'Open my workspace' : 'Start hiring calmly'} <ArrowRight size={16} />
                 </Link>
                 <Link
-                  to="/register?role=candidate"
-                  className="rounded-full border border-[#EAE6DD] bg-white/90 px-7 py-3.5 text-center text-sm font-medium text-[#232625] transition hover:bg-[#E8EFE8]/70"
+                  to={user ? (user.role === 'candidate' ? '/candidate/jobs' : '/solutions') : '/register?role=candidate'}
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-[#EAE6DD] bg-white/90 px-7 py-3.5 text-center text-sm font-medium text-[#232625] transition hover:bg-[#E8EFE8]/70 sm:w-auto"
                 >
-                  I’m looking for a role
+                  {user ? (user.role === 'candidate' ? 'Browse open jobs' : 'Explore solutions') : 'I’m looking for a role'}
                 </Link>
               </div>
               <p className="font-hand mt-4 text-xl text-[#646A67]">

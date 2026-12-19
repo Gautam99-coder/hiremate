@@ -1,11 +1,9 @@
 
-import { PDFParse } from 'pdf-parse'
-import mammoth from 'mammoth'
-
 export const extractResumeText = async (buffer, format) => {
   let text = ''
 
   if (format === 'pdf') {
+    const { PDFParse } = await import('pdf-parse')
     const parser = new PDFParse({ data: buffer })
 
     try {
@@ -15,6 +13,7 @@ export const extractResumeText = async (buffer, format) => {
       await parser.destroy()
     }
   } else if (format === 'docx') {
+    const { default: mammoth } = await import('mammoth')
     const result = await mammoth.extractRawText({ buffer })
     text = result.value
   } else {

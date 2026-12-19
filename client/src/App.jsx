@@ -33,6 +33,7 @@ import MyProfile from './pages/common/MyProfile'
 
 import ProtectedRoute from './components/common/ProtectedRoute'
 import GuestRoute from './components/common/GuestRoute'
+import CalmChatbot from './components/common/CalmChatbot'
 
 function HomeRedirect() {
   return <LandingPage />
@@ -134,6 +135,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        <CalmChatbot />
       </AuthProvider>
     </BrowserRouter>
   )

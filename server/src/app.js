@@ -16,6 +16,7 @@ import interviewRoutes from './routes/interview.routes.js'
 import interviewScheduleRoutes from './routes/interviewSchedule.routes.js'
 import adminRoutes from './routes/admin.routes.js'
 import notificationRoutes from './routes/notification.routes.js'
+import chatRoutes from './routes/chat.routes.js'
 
 
 const app = express()
@@ -62,6 +63,7 @@ app.use('/api/interviews', interviewRoutes)
 app.use('/api/interview-schedules', interviewScheduleRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/notifications', notificationRoutes)
+app.use('/api/chat', chatRoutes)
 
 app.use((req, res) => {
   res.status(404).json({

@@ -23,6 +23,14 @@ const ensureReady = async () => {
 }
 
 export default async function handler(req, res) {
-  await ensureReady()
-  return app(req, res)
+  try {
+    await ensureReady()
+    return app(req, res)
+  } catch (error) {
+    console.error('Serverless initialization failed:', error.message)
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Server initialization failed'
+    })
+  }
 }

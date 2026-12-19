@@ -245,7 +245,7 @@ function Header() {
             </button>
 
             {openMenu === 'platform' && (
-              <div className="absolute left-0 top-full mt-3 w-[26rem] rounded-3xl border border-[#EAE6DD] bg-white/95 p-3 shadow-[0_24px_60px_-24px_rgba(35,38,37,0.18)] backdrop-blur-lg animate-fade-up">
+              <div className="absolute left-0 top-full z-50 mt-3 w-[26rem] rounded-3xl border border-[#EAE6DD] bg-white p-3 shadow-[0_24px_60px_-20px_rgba(35,38,37,0.22)] animate-fade-up">
                 <div className="mb-2 flex items-center justify-between px-3 pt-1">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#646A67]">
                     Core Platform
@@ -301,7 +301,7 @@ function Header() {
             </button>
 
             {openMenu === 'solutions' && (
-              <div className="absolute left-0 top-full mt-3 w-[24rem] rounded-3xl border border-[#EAE6DD] bg-white/95 p-3 shadow-[0_24px_60px_-24px_rgba(35,38,37,0.18)] backdrop-blur-lg animate-fade-up">
+              <div className="absolute left-0 top-full z-50 mt-3 w-[24rem] rounded-3xl border border-[#EAE6DD] bg-white p-3 shadow-[0_24px_60px_-20px_rgba(35,38,37,0.22)] animate-fade-up">
                 <div className="mb-2 flex items-center justify-between px-3 pt-1">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#646A67]">
                     Choose your path
@@ -686,43 +686,38 @@ function SearchPreview() {
 }
 
 function VideoShowcase() {
-  const [activeId, setActiveId] = useState('signal')
+  const [activeIndex, setActiveIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
-  const videoRef = useRef(null)
-  const current = walkthroughChapters.find((c) => c.id === activeId) || walkthroughChapters[0]
+  const current = walkthroughChapters[activeIndex] || walkthroughChapters[0]
 
-  const togglePlayback = () => {
-    const el = videoRef.current
-    if (!el) return
-    if (el.paused) {
-      el.play().catch(() => {})
-      setPlaying(true)
-    } else {
-      el.pause()
-      setPlaying(false)
-    }
-  }
+  useEffect(() => {
+    if (!playing) return undefined
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % walkthroughChapters.length)
+    }, 4500)
+    return () => clearInterval(timer)
+  }, [playing])
 
   return (
     <section className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="rounded-[2.25rem] border border-[#EAE6DD] bg-white/90 p-5 shadow-[0_24px_70px_-40px_rgba(35,38,37,0.16)] sm:p-10">
+      <div className="rounded-[2.25rem] border border-[#EAE6DD] bg-white p-5 shadow-[0_24px_70px_-40px_rgba(35,38,37,0.16)] sm:p-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="font-hand text-2xl text-[#E58C86]">see it in motion</span>
+            <span className="font-hand text-2xl text-[#E58C86]">interactive walkthrough</span>
             <h2 className="mt-1 text-3xl font-semibold tracking-tight text-[#232625] sm:text-4xl">
               A softer rhythm for every hiring step.
             </h2>
           </div>
           <div className="flex flex-wrap gap-2">
-            {walkthroughChapters.map((chapter) => (
+            {walkthroughChapters.map((chapter, idx) => (
               <button
                 key={chapter.id}
                 type="button"
-                onClick={() => setActiveId(chapter.id)}
+                onClick={() => setActiveIndex(idx)}
                 className={`rounded-full px-4 py-2 text-xs font-medium transition sm:text-sm ${
-                  activeId === chapter.id
+                  activeIndex === idx
                     ? 'bg-[#232625] text-[#FDFCF8]'
-                    : 'bg-[#FDFCF8] text-[#646A67] border border-[#EAE6DD] hover:bg-[#EFEDF4]/60'
+                    : 'border border-[#EAE6DD] bg-[#FDFCF8] text-[#646A67] hover:bg-[#EFEDF4]/60'
                 }`}
               >
                 {chapter.label}
@@ -731,36 +726,99 @@ function VideoShowcase() {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.25fr_0.9fr] lg:items-center">
-          <div className="relative overflow-hidden rounded-3xl border border-[#EAE6DD] bg-[#EFEDF4]">
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="aspect-video w-full object-cover opacity-85"
-              src="https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-laptop-in-a-bright-room-4847-large.mp4"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#232625]/55 via-transparent to-[#FDFCF8]/20" />
-            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
-              <div className="rounded-2xl bg-[#FDFCF8]/90 px-4 py-2.5 backdrop-blur">
-                <p className="text-xs font-semibold text-[#232625]">{current.chip}</p>
-                <p className="font-hand text-lg leading-none text-[#E58C86]">{current.note}</p>
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.9fr] lg:items-center">
+          <div className="relative overflow-hidden rounded-3xl border border-[#EAE6DD] bg-[#FDFCF8] p-5 sm:p-7">
+            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#FFB7B2]/35 blur-2xl animate-float" />
+            <div className="pointer-events-none absolute -bottom-12 -left-12 h-44 w-44 rounded-full bg-[#E8EFE8] blur-2xl animate-float-slow" />
+
+            <div className="relative flex items-center justify-between border-b border-[#EAE6DD] pb-3.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FFB7B2]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#E8EFE8]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#EFEDF4]" />
+                <span className="ml-2 text-xs font-medium text-[#646A67]">
+                  HireMate Live Flow · {current.chip}
+                </span>
               </div>
               <button
                 type="button"
-                onClick={togglePlayback}
-                aria-label={playing ? 'Pause preview video' : 'Play preview video'}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FDFCF8]/95 text-[#232625] shadow-md transition hover:scale-105"
+                onClick={() => setPlaying((prev) => !prev)}
+                aria-label={playing ? 'Pause walkthrough' : 'Play walkthrough'}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE6DD] bg-white px-3 py-1.5 text-xs font-medium text-[#232625] transition hover:bg-[#EFEDF4]"
               >
-                {playing ? <Pause size={17} /> : <Play size={17} className="ml-0.5" />}
+                {playing ? <Pause size={13} /> : <Play size={13} />}
+                <span>{playing ? 'Pause' : 'Play'}</span>
               </button>
+            </div>
+
+            <div key={current.id} className="relative mt-5 space-y-4 animate-fade-up">
+              {current.id === 'signal' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between rounded-2xl border border-[#EAE6DD] bg-white p-4">
+                    <div>
+                      <p className="text-xs text-[#646A67]">Uploaded PDF</p>
+                      <p className="text-sm font-semibold text-[#232625]">Maya_Lin_Product_2026.pdf</p>
+                    </div>
+                    <span className="rounded-full bg-[#E8EFE8] px-3 py-1 text-xs font-semibold text-[#4A6352]">
+                      92 / 100 Signal
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {['React', 'TypeScript', 'Design Systems', 'User Research', 'Mentoring'].map((tag) => (
+                      <span key={tag} className="rounded-full bg-[#EFEDF4] px-3 py-1 text-xs font-medium text-[#5B5372]">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {current.id === 'match' && (
+                <div className="space-y-3">
+                  {[
+                    ['Senior Frontend Engineer', '96% fit', 'bg-[#E8EFE8] text-[#4A6352]'],
+                    ['Design Technologist', '91% fit', 'bg-[#FFB7B2]/35 text-[#232625]']
+                  ].map(([role, score, pill]) => (
+                    <div key={role} className="flex items-center justify-between rounded-2xl border border-[#EAE6DD] bg-white p-4">
+                      <div>
+                        <p className="text-sm font-semibold text-[#232625]">{role}</p>
+                        <p className="text-xs text-[#646A67]">Transparent skill reasoning included</p>
+                      </div>
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${pill}`}>{score}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {current.id === 'studio' && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-[#EAE6DD] bg-white p-4">
+                    <p className="text-xs font-medium text-[#5B5372]">Upcoming Interview · 4:00 PM</p>
+                    <p className="mt-1 text-sm font-semibold text-[#232625]">Calm Portfolio Walkthrough & Q&A</p>
+                    <p className="mt-1 text-xs text-[#646A67]">Structured kit + 5 tailored questions ready</p>
+                  </div>
+                  <p className="font-hand text-xl text-[#E58C86]">auto-reminders keep everyone relaxed</p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 grid grid-cols-3 gap-2">
+              {walkthroughChapters.map((ch, idx) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Jump to ${ch.label}`}
+                  className={`h-1.5 rounded-full transition-all ${
+                    activeIndex === idx ? 'bg-[#232625]' : 'bg-[#EAE6DD]'
+                  }`}
+                />
+              ))}
             </div>
           </div>
 
           <div className={`rounded-3xl border border-[#EAE6DD] p-6 sm:p-8 ${current.bg} transition-colors duration-300`}>
-            <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-[#232625]">
+            <span className="inline-block rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#232625]">
               {current.label}
             </span>
             <h3 className="mt-4 text-2xl font-semibold leading-snug text-[#232625]">
@@ -776,7 +834,7 @@ function VideoShowcase() {
               </Link>
               <Link
                 to="/solutions"
-                className="inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/85 px-5 py-2.5 text-sm font-medium text-[#232625] transition hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/90 px-5 py-2.5 text-sm font-medium text-[#232625] transition hover:bg-white"
               >
                 See workflows
               </Link>

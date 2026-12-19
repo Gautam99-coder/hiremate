@@ -792,38 +792,79 @@ export function LandingPage() {
   return (
     <MarketingShell>
       <main>
-        <section className="relative overflow-hidden px-4 pb-14 pt-14 text-center sm:px-6 sm:pt-20">
+        <section className="relative overflow-hidden px-4 pb-16 pt-10 sm:px-6 sm:pt-16 lg:px-8">
           <div className="pointer-events-none absolute -left-24 top-8 h-72 w-72 rounded-full bg-[#FFB7B2]/35 blur-3xl animate-float" />
           <div className="pointer-events-none absolute -right-20 top-12 h-80 w-80 rounded-full bg-[#E8EFE8] blur-3xl animate-float-slow" />
-          <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-[#EFEDF4] blur-3xl" />
+          <div className="pointer-events-none absolute left-1/3 top-28 h-64 w-96 rounded-full bg-[#EFEDF4] blur-3xl" />
 
-          <div className="relative mx-auto max-w-4xl animate-fade-up">
-            <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/85 px-4 py-1.5 text-xs font-medium text-[#4A6352] shadow-sm">
-              <Sparkles size={14} className="text-[#E58C86]" /> Calm, human-centered recruiting
-            </p>
-            <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-[#232625] sm:text-6xl lg:text-[4.5rem]">
-              AI-powered recruiting,
-              <br />
-              <span className="font-hand text-5xl font-normal text-[#E58C86] sm:text-7xl lg:text-[5.25rem]">
-                without the overwhelm.
-              </span>
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-[#646A67] sm:text-lg sm:leading-8">
-              A warm, focused workspace to source, evaluate, and connect with the right people—designed to reduce noise and keep hiring human.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                to="/register?role=recruiter"
-                className="w-full rounded-full bg-[#232625] px-7 py-3.5 text-sm font-medium text-[#FDFCF8] shadow-sm transition hover:bg-[#3A3F3D] sm:w-auto"
-              >
-                Start hiring calmly <ArrowRight className="ml-1.5 inline" size={16} />
-              </Link>
-              <Link
-                to="/register?role=candidate"
-                className="w-full rounded-full border border-[#EAE6DD] bg-white/90 px-7 py-3.5 text-sm font-medium text-[#232625] transition hover:bg-[#E8EFE8]/70 sm:w-auto"
-              >
-                I’m looking for a role
-              </Link>
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+            <div className="text-left animate-fade-up">
+              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/85 px-4 py-1.5 text-xs font-medium text-[#4A6352] shadow-xs">
+                <Sparkles size={14} className="text-[#E58C86]" /> Mindful hiring workspace
+              </p>
+              <h1 className="text-4xl font-semibold leading-[1.06] tracking-tight text-[#232625] sm:text-6xl">
+                Hiring that feels
+                <br />
+                <span className="font-hand text-5xl font-normal text-[#E58C86] sm:text-7xl">
+                  like a deep breath,
+                </span>
+                <br />
+                not a spreadsheet.
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-[#646A67] sm:text-lg sm:leading-8">
+                HireMate pairs gentle AI resume clarity with structured interviews—so candidates feel seen and teams hire without burnout.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  to="/register?role=recruiter"
+                  className="rounded-full bg-[#232625] px-7 py-3.5 text-center text-sm font-medium text-[#FDFCF8] shadow-sm transition hover:bg-[#3A3F3D]"
+                >
+                  Start hiring calmly <ArrowRight className="ml-1.5 inline" size={16} />
+                </Link>
+                <Link
+                  to="/register?role=candidate"
+                  className="rounded-full border border-[#EAE6DD] bg-white/90 px-7 py-3.5 text-center text-sm font-medium text-[#232625] transition hover:bg-[#E8EFE8]/70"
+                >
+                  I’m looking for a role
+                </Link>
+              </div>
+              <p className="font-hand mt-4 text-xl text-[#646A67]">
+                no noisy ATS clutter · free to start
+              </p>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-md space-y-4 animate-fade-up" style={{ animationDelay: '0.12s' }}>
+              <div className="rounded-[2rem] border border-[#EAE6DD] bg-white/95 p-6 shadow-[0_24px_60px_-32px_rgba(35,38,37,0.2)]">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-[#E8EFE8] px-3 py-1 text-xs font-medium text-[#4A6352]">
+                    Today’s calm queue
+                  </span>
+                  <span className="font-hand text-xl text-[#E58C86]">3 strong fits</span>
+                </div>
+                <div className="mt-4 flex items-center gap-3.5 rounded-2xl bg-[#FDFCF8] p-3.5 border border-[#EAE6DD]">
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#FFB7B2]/45 text-sm font-semibold text-[#232625]">
+                    AR
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#232625]">Aanya Rao · Product Designer</p>
+                    <p className="text-xs text-[#646A67]">94% skill alignment · Portfolio reviewed</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-3xl border border-[#EAE6DD] bg-[#EFEDF4] p-5">
+                  <p className="text-xs font-medium text-[#5B5372]">Interview Studio</p>
+                  <p className="mt-2 text-lg font-semibold text-[#232625]">4:00 PM</p>
+                  <p className="mt-1 text-xs text-[#4A4F4C]">Kit & questions ready</p>
+                </div>
+                <div className="rounded-3xl border border-[#EAE6DD] bg-[#FFB7B2]/30 p-5">
+                  <p className="font-hand text-2xl leading-none text-[#232625]">gentle note</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#4A4F4C]">
+                    Every applicant gets clear status updates—zero ghosting.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>

@@ -3,11 +3,10 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BriefcaseBusiness, Eye, EyeOff, Sparkles } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
-import GoogleSignInButton from '../../components/common/GoogleSignInButton'
 import ThemeToggle from '../../components/common/ThemeToggle'
 
 export default function Login() {
-  const { login, googleSignIn } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -20,11 +19,6 @@ export default function Login() {
     email: '',
     password: ''
   })
-
-  const handleGoogle = async (credential, role) => {
-    await googleSignIn(credential, role)
-    navigate(location.state?.from || '/', { replace: true })
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -155,9 +149,6 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
-
-          <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200"/>OR CONTINUE WITH<span className="h-px flex-1 bg-slate-200"/></div>
-          <GoogleSignInButton onCredential={handleGoogle} onError={setError}/>
 
           <p className="text-center text-sm text-slate-500 mt-8">
             Don't have an account?{' '}

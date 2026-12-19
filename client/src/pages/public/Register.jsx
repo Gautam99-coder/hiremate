@@ -1,14 +1,12 @@
 
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BriefcaseBusiness } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
-import GoogleSignInButton from '../../components/common/GoogleSignInButton'
 import ThemeToggle from '../../components/common/ThemeToggle'
 
 export default function Register() {
-  const { register, googleSignIn } = useAuth()
-  const navigate = useNavigate()
+  const { register } = useAuth()
   const [searchParams] = useSearchParams()
 
   const [loading, setLoading] = useState(false)
@@ -21,11 +19,6 @@ export default function Register() {
     password: '',
     role: searchParams.get('role') === 'recruiter' ? 'recruiter' : 'candidate'
   })
-
-  const handleGoogle = async (credential, role) => {
-    await googleSignIn(credential, role)
-    navigate('/', { replace: true })
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -147,9 +140,6 @@ export default function Register() {
             {loading ? 'Creating account...' : 'Create account'}
           </button>
         </form>}
-
-        {!sent && <><div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200"/>OR SIGN UP WITH<span className="h-px flex-1 bg-slate-200"/></div>
-        <GoogleSignInButton role={form.role} onCredential={handleGoogle} onError={setError}/></>}
 
         <p className="text-sm text-center text-slate-500 mt-6">
           Already have an account?{' '}

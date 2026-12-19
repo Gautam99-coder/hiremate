@@ -12,17 +12,24 @@ export default function FindJobs() {
   const [type, setType] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
 
-  const fetchJobs = async () => {
+  useEffect(() => {
+    api.get('/jobs', { params: { page: 1 } })
+      .then(({ data }) => { setJobs(data.jobs); setPages(data.pagination?.pages || 1) })
+      .catch(err => setError(err.response?.data?.message || 'Unable to fetch jobs'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const fetchJobs = async (nextPage = 1) => {
     setLoading(true)
     setError('')
-
     try {
-      const { data } = await api.get('/jobs', {
-        params: { search, location, type }
-      })
-
+      const { data } = await api.get('/jobs', { params: { search, location, type, page: nextPage } })
       setJobs(data.jobs)
+      setPage(nextPage)
+      setPages(data.pagination?.pages || 1)
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to fetch jobs')
     } finally {
@@ -30,13 +37,9 @@ export default function FindJobs() {
     }
   }
 
-  useEffect(() => {
-    fetchJobs()
-  }, [])
-
   const handleSearch = (e) => {
     e.preventDefault()
-    fetchJobs()
+    fetchJobs(1)
   }
 
   return (
@@ -167,6 +170,7 @@ export default function FindJobs() {
   ))}
 </div>
       )}
+      {!loading && pages > 1 && <nav aria-label="Job pages" className="mt-8 flex items-center justify-between gap-3"><p className="text-sm text-slate-500">Page {page} of {pages}</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => fetchJobs(page - 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Previous</button><button type="button" disabled={page >= pages} onClick={() => fetchJobs(page + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Next</button></div></nav>}
     </DashboardLayout>
   )
 }

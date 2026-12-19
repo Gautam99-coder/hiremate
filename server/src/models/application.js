@@ -15,6 +15,8 @@ const applicationSchema = new mongoose.Schema(
       required: true
     },
 
+    resume: { type: mongoose.Schema.Types.ObjectId, ref: 'Resume', default: null },
+
     resumeUrl: {
       type: String,
       trim: true,
@@ -50,6 +52,8 @@ applicationSchema.index(
   { job: 1, candidate: 1 },
   { unique: true }
 )
+applicationSchema.index({ candidate: 1, createdAt: -1 })
+applicationSchema.index({ job: 1, createdAt: -1 })
 
 const Application = mongoose.model(
   'Application',

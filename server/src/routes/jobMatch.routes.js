@@ -10,6 +10,7 @@ import {
   protect,
   authorize
 } from '../middleware/auth.middleware.js'
+import aiRateLimit from '../middleware/aiRateLimit.middleware.js'
 
 const router = Router()
 
@@ -17,6 +18,7 @@ router.post(
   '/:jobId/match',
   protect,
   authorize('candidate'),
+  aiRateLimit,
   matchResumeWithJob
 )
 

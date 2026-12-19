@@ -1,9 +1,11 @@
 
-import { Navigate, Outlet } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '../../context/useAuth'
+import SessionUnavailable from './SessionUnavailable'
 
 const ProtectedRoute = ({ allowedRoles }) => {
-  const { user, loading } = useAuth()
+  const { user, loading, sessionError, retrySession } = useAuth()
+  const location = useLocation()
 
   if (loading) {
     return (
@@ -13,8 +15,10 @@ const ProtectedRoute = ({ allowedRoles }) => {
     )
   }
 
+  if (sessionError) return <SessionUnavailable message={sessionError} onRetry={retrySession}/>
+
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/login" replace state={{ from: location }} />
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

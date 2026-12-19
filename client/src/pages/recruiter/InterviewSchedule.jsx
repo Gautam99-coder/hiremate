@@ -15,11 +15,13 @@ import {
   RefreshCw
 } from 'lucide-react'
 import api from '../../services/api'
+import DashboardLayout from '../../components/layout/DashboardLayout'
 
-const formatDate = date =>
+const formatDate = (date, timeZone = 'UTC') =>
   new Date(date).toLocaleString('en-IN', {
     dateStyle: 'medium',
-    timeStyle: 'short'
+    timeStyle: 'short',
+    timeZone
   })
 
 const toLocalDateTime = date => {
@@ -29,6 +31,7 @@ const toLocalDateTime = date => {
     .toISOString()
     .slice(0, 16)
 }
+const minimumScheduleTime = toLocalDateTime(Date.now())
 
 const InterviewSchedule = () => {
   const [applications, setApplications] = useState([])
@@ -55,7 +58,6 @@ const InterviewSchedule = () => {
     try {
       setLoading(true)
       setError('')
-
       const [applicationRes, interviewRes] = await Promise.all([
         api.get('/applications/recruiter'),
         api.get('/interview-schedules/recruiter')
@@ -71,7 +73,16 @@ const InterviewSchedule = () => {
   }
 
   useEffect(() => {
-    loadData()
+    Promise.all([
+      api.get('/applications/recruiter'),
+      api.get('/interview-schedules/recruiter')
+    ])
+      .then(([applicationRes, interviewRes]) => {
+        setApplications(applicationRes.data.applications || [])
+        setInterviews(interviewRes.data.interviews || [])
+      })
+      .catch(err => setError(err.response?.data?.message || 'Unable to load interview data'))
+      .finally(() => setLoading(false))
   }, [])
 
   const shortlistedApplications = applications.filter(
@@ -93,6 +104,7 @@ const InterviewSchedule = () => {
       await api.post('/interview-schedules', {
         ...form,
         scheduledAt: new Date(form.scheduledAt).toISOString(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
         durationMinutes: Number(form.durationMinutes)
       })
 
@@ -171,13 +183,12 @@ const InterviewSchedule = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <DashboardLayout role="recruiter"><div className="flex justify-center py-20"><Loader2 className="animate-spin" size={32} /></div></DashboardLayout>
     )
   }
 
   return (
+    <DashboardLayout role="recruiter">
     <div className="space-y-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -252,7 +263,7 @@ const InterviewSchedule = () => {
               <input
                 required
                 type="datetime-local"
-                min={toLocalDateTime(new Date())}
+                min={minimumScheduleTime}
                 name="scheduledAt"
                 value={form.scheduledAt}
                 onChange={handleChange}
@@ -392,7 +403,7 @@ const InterviewSchedule = () => {
                 <div className="grid gap-3 text-sm text-gray-600 sm:grid-cols-2">
                   <p className="flex items-center gap-2">
                     <CalendarDays size={17} />
-                    {formatDate(interview.scheduledAt)}
+                    {formatDate(interview.scheduledAt, interview.timeZone)} ({interview.timeZone || 'UTC'})
                   </p>
                   <p className="flex items-center gap-2">
                     <Clock size={17} />
@@ -430,7 +441,7 @@ const InterviewSchedule = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="datetime-local"
-                        min={toLocalDateTime(new Date())}
+                        min={minimumScheduleTime}
                         value={rescheduleDates[interview._id] || ''}
                         onChange={e =>
                           setRescheduleDates(prev => ({
@@ -522,6 +533,7 @@ const InterviewSchedule = () => {
         )}
       </div>
     </div>
+    </DashboardLayout>
   )
 }
 

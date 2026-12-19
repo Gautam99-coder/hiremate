@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
   MapPin,
@@ -24,6 +25,8 @@ export default function JobDetails() {
 
   const [job, setJob] = useState(null)
   const [resumeUrl, setResumeUrl] = useState('')
+  const [resumeId, setResumeId] = useState('')
+  const [resumes, setResumes] = useState([])
   const [coverLetter, setCoverLetter] = useState('')
   const [loading, setLoading] = useState(true)
   const [applying, setApplying] = useState(false)
@@ -48,6 +51,12 @@ export default function JobDetails() {
     }
 
     fetchJob()
+  }, [id])
+
+  useEffect(() => {
+    api.get('/resumes/mine')
+      .then(({ data }) => setResumes(data.resumes || []))
+      .catch(() => setResumes([]))
   }, [id])
 
   // Load previously generated AI match
@@ -98,6 +107,7 @@ export default function JobDetails() {
     try {
       await api.post('/applications', {
         jobId: id,
+        resumeId: resumeId || undefined,
         resumeUrl,
         coverLetter
       })
@@ -427,11 +437,17 @@ export default function JobDetails() {
 
           <form onSubmit={handleApply} className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2">
-                Resume URL (optional)
-              </label>
+              <label htmlFor="saved-resume" className="block text-sm font-medium mb-2">Attach an uploaded resume (optional)</label>
+              <select id="saved-resume" value={resumeId} onChange={event => setResumeId(event.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">No uploaded resume selected</option>
+                {resumes.map(resume => <option key={resume.resumeId} value={resume.resumeId}>{resume.originalName} · {new Date(resume.createdAt).toLocaleDateString()}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-slate-500"><Link to="/candidate/resume-analysis" className="font-medium text-blue-700">Upload and analyze a resume</Link>; recruiters receive temporary access only when you attach it.</p>
+
+              <label htmlFor="resume-link" className="mt-4 block text-sm font-medium mb-2">External resume URL (optional)</label>
 
               <input
+                id="resume-link"
                 type="url"
                 value={resumeUrl}
                 onChange={(e) => setResumeUrl(e.target.value)}

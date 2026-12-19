@@ -6,10 +6,14 @@ import {
   Navigate
 } from 'react-router-dom'
 
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
 
 import Login from './pages/public/Login'
 import Register from './pages/public/Register'
+import ForgotPassword from './pages/public/ForgotPassword'
+import ResetPassword from './pages/public/ResetPassword'
+import VerifyEmail from './pages/public/VerifyEmail'
+import { AboutPage, LandingPage, PricingPage, SolutionsPage } from './pages/public/Marketing'
 
 import CandidateDashboard from './pages/candidate/CandidateDashboard'
 import RecruiterDashboard from './pages/recruiter/RecruiterDashboard'
@@ -20,27 +24,18 @@ import FindJobs from './pages/candidate/FindJobs'
 import JobDetails from './pages/candidate/JobDetails'
 import MyApplications from './pages/candidate/MyApplication'
 import RecruiterApplications from './pages/recruiter/RecruiterApplications'
+import ResumeAnalysis from './pages/candidate/ResumeAnalysis'
+import InterviewStudio from './pages/recruiter/InterviewStudio'
+import InterviewSchedule from './pages/recruiter/InterviewSchedule'
+import MyInterviews from './pages/candidate/MyInterviews'
+import AdminDashboard from './pages/admin/AdminDashboard'
+import MyProfile from './pages/common/MyProfile'
 
 import ProtectedRoute from './components/common/ProtectedRoute'
+import GuestRoute from './components/common/GuestRoute'
 
 function HomeRedirect() {
-  const { user, loading } = useAuth()
-
-  if (loading) {
-    return <div className="p-10 text-center">Loading HireMate...</div>
-  }
-
-  if (!user) return <Navigate to="/login" replace />
-
-  if (user.role === 'recruiter') {
-    return <Navigate to="/recruiter/dashboard" replace />
-  }
-
-  if (user.role === 'admin') {
-    return <Navigate to="/admin/dashboard" replace />
-  }
-
-  return <Navigate to="/candidate/dashboard" replace />
+  return <LandingPage />
 }
 
 function Unauthorized() {
@@ -56,51 +51,83 @@ function Unauthorized() {
   )
 }
 
+
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
+      <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/solutions" element={<SolutionsPage />} />
+      <Route path="/about" element={<AboutPage />} />
 
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      {/* Public routes */}
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
 
+      {/* Candidate routes */}
       <Route element={<ProtectedRoute allowedRoles={['candidate']} />}>
+        <Route path="/candidate/profile" element={<MyProfile />} />
         <Route
           path="/candidate/dashboard"
           element={<CandidateDashboard />}
         />
-        <Route element={<ProtectedRoute allowedRoles={['candidate']} />}>
-        <Route path="/candidate/dashboard" element={<CandidateDashboard />} />
         <Route path="/candidate/jobs" element={<FindJobs />} />
-  </Route>
-        <Route element={<ProtectedRoute allowedRoles={['candidate']} />}>
         <Route path="/candidate/jobs/:id" element={<JobDetails />} />
-        <Route path="/candidate/applications" element={<MyApplications />} />
-  </Route>
+        <Route
+          path="/candidate/applications"
+          element={<MyApplications />}
+        />
+        <Route
+          path="/candidate/resume-analysis"
+          element={<ResumeAnalysis />}
+        />
+        <Route
+          path="/candidate/interviews"
+          element={<MyInterviews />}/>
       </Route>
 
+      {/* Recruiter routes */}
       <Route element={<ProtectedRoute allowedRoles={['recruiter']} />}>
+        <Route path="/recruiter/profile" element={<MyProfile />} />
         <Route
           path="/recruiter/dashboard"
           element={<RecruiterDashboard />}
         />
-        <Route element={<ProtectedRoute allowedRoles={['recruiter']} />}>
-        <Route path="/recruiter/dashboard" element={<RecruiterDashboard />} />
         <Route path="/recruiter/jobs" element={<ManageJobs />} />
         <Route path="/recruiter/jobs/new" element={<CreateJob />} />
-        <Route path="/recruiter/jobs/:id/edit" element={<EditJob />} />
-  </Route>
-        <Route element={<ProtectedRoute allowedRoles={['recruiter']} />}>
-        <Route path="/recruiter/applications" element={<RecruiterApplications />} />
-  </Route>
+        <Route
+          path="/recruiter/jobs/:id/edit"
+          element={<EditJob />}
+        />
+        <Route
+          path="/recruiter/applications"
+          element={<RecruiterApplications />}
+        />
+        <Route
+        path="/recruiter/interview-studio"
+        element={<InterviewStudio />}/>
+        <Route
+          path="/recruiter/interviews"
+          element={<InterviewSchedule />}/>
       </Route>
 
-      <Route path="/unauthorized" element={<Unauthorized />} />
+      <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/profile" element={<MyProfile />} />
+      </Route>
 
+      {/* Other routes */}
+      <Route path="/unauthorized" element={<Unauthorized />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
+
 
 export default function App() {
   return (

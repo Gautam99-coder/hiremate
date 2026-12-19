@@ -1,9 +1,11 @@
 
 import mongoose from 'mongoose'
-import groq from '../config/groq.js'
+import { getGroqClient } from '../config/groq.js'
 import Resume from '../models/resume.js'
 import Job from '../models/job.js'
 import JobMatch from '../models/jobMatch.js'
+
+const isStringArray = value => Array.isArray(value) && value.every(item => typeof item === 'string')
 
 export const matchResumeWithJob = async (req, res) => {
   try {
@@ -41,6 +43,9 @@ export const matchResumeWithJob = async (req, res) => {
       })
     }
 
+    if (!resume.extractedText?.trim()) {
+      return res.status(400).json({ success: false, message: 'No readable resume text found' })
+    }
     const resumeText = resume.extractedText.slice(0, 12000)
 
     const jobText = `
@@ -60,7 +65,7 @@ Required skills:
 ${(job.skills || []).join(', ')}
 `.slice(0, 8000)
 
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroqClient().chat.completions.create({
       model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
 
       messages: [
@@ -130,9 +135,9 @@ Compare the resume with this job.
       typeof result.matchScore !== 'number' ||
       result.matchScore < 0 ||
       result.matchScore > 100 ||
-      !Array.isArray(result.matchedSkills) ||
-      !Array.isArray(result.missingSkills) ||
-      !Array.isArray(result.recommendations) ||
+      !isStringArray(result.matchedSkills) ||
+      !isStringArray(result.missingSkills) ||
+      !isStringArray(result.recommendations) ||
       typeof result.relevantExperience !== 'string' ||
       typeof result.explanation !== 'string'
     ) {
@@ -170,7 +175,8 @@ Compare the resume with this job.
     })
 
   } catch (error) {
-    console.error('Job matching error:', error)
+    if (error.statusCode === 503) return res.status(503).json({ success: false, message: error.message })
+    console.error('Job matching error:', error.message)
 
     return res.status(500).json({
       success: false,

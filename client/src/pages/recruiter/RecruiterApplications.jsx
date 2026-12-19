@@ -6,8 +6,6 @@ import {
   Briefcase,
   ExternalLink,
   Sparkles,
-  CheckCircle2,
-  AlertCircle,
   Brain,
   Lightbulb,
   Award,
@@ -84,24 +82,29 @@ export default function RecruiterApplications() {
   const [updatingId, setUpdatingId] = useState(null)
   const [filter, setFilter] = useState('all')
   const [expandedId, setExpandedId] = useState(null)
-
-  const fetchApplications = async () => {
-    try {
-      const { data } = await api.get('/applications/recruiter')
-      setApplications(data.applications || [])
-      setError('')
-    } catch (err) {
-      setError(
-        err.response?.data?.message || 'Unable to load applicants'
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [resumeLinkByApplication, setResumeLinkByApplication] = useState({})
+  const [loadingResumeId, setLoadingResumeId] = useState(null)
 
   useEffect(() => {
-    fetchApplications()
-  }, [])
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setLoading(true); setError('')
+      try {
+        const { data } = await api.get('/applications/recruiter', { params: { page, limit: 20, ...(filter !== 'all' ? { status: filter } : {}) } })
+        if (active) {
+          setApplications(data.applications || [])
+          setPagination({ page, pages: data.pagination?.pages || 1, total: data.total ?? data.applications?.length ?? 0 })
+        }
+      } catch (err) { if (active) setError(err.response?.data?.message || 'Unable to load applicants') }
+      finally { if (active) setLoading(false) }
+    }, 0)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [filter, page, refreshKey])
+
+  const fetchApplications = () => setRefreshKey(value => value + 1)
 
   const handleStatusChange = async (applicationId, status) => {
     setUpdatingId(applicationId)
@@ -119,6 +122,7 @@ export default function RecruiterApplications() {
             : application
         )
       )
+      setRefreshKey(value => value + 1)
     } catch (err) {
       setError(
         err.response?.data?.message || 'Unable to update application'
@@ -128,9 +132,17 @@ export default function RecruiterApplications() {
     }
   }
 
-  const filteredApplications = applications.filter((application) =>
-    filter === 'all' ? true : application.status === filter
-  )
+  const openAttachedResume = async applicationId => {
+    setLoadingResumeId(applicationId)
+    setError('')
+    try {
+      const { data } = await api.get(`/applications/${applicationId}/resume`)
+      setResumeLinkByApplication(current => ({ ...current, [applicationId]: { url: data.url, expiresAt: data.expiresAt } }))
+    } catch (err) { setError(err.response?.data?.message || 'Unable to open the attached resume') }
+    finally { setLoadingResumeId(null) }
+  }
+
+  const filteredApplications = applications
 
   return (
     <DashboardLayout role="recruiter">
@@ -147,7 +159,7 @@ export default function RecruiterApplications() {
 
         <div className="bg-blue-50 text-blue-700 px-4 py-3 rounded-xl flex items-center gap-2">
           <Users size={20} />
-          <strong>{applications.length} Applicants</strong>
+          <strong>{pagination.total} Applicants</strong>
         </div>
       </div>
 
@@ -155,7 +167,7 @@ export default function RecruiterApplications() {
       <div className="flex flex-wrap gap-3 mb-6">
         <select
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => { setFilter(e.target.value); setPage(1) }}
           className="border border-slate-300 rounded-xl px-4 py-3 bg-white"
         >
           <option value="all">All Applications</option>
@@ -167,10 +179,7 @@ export default function RecruiterApplications() {
         </select>
 
         <button
-          onClick={() => {
-            setLoading(true)
-            fetchApplications()
-          }}
+          onClick={fetchApplications}
           className="border border-slate-300 rounded-xl px-4 py-3 hover:bg-slate-50 flex items-center gap-2"
         >
           <RefreshCw size={16} />
@@ -272,6 +281,11 @@ export default function RecruiterApplications() {
                       View Application Resume <ExternalLink size={15} />
                     </a>
                   )}
+                  {application.resume && <div className="flex flex-col gap-2">
+                    {resumeLinkByApplication[application._id] && <a href={resumeLinkByApplication[application._id].url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 text-blue-700 text-sm hover:underline">Open protected resume <ExternalLink size={15}/></a>}
+                    <button type="button" disabled={loadingResumeId === application._id} onClick={() => openAttachedResume(application._id)} className="flex items-center justify-center gap-2 text-blue-700 text-sm hover:underline disabled:opacity-50">{loadingResumeId === application._id ? 'Preparing secure access…' : resumeLinkByApplication[application._id] ? 'Refresh secure access' : 'Open attached resume'} <ExternalLink size={15}/></button>
+                    <span className="text-center text-xs text-slate-400">Secure access links expire after five minutes.</span>
+                  </div>}
                 </div>
               </div>
 
@@ -463,6 +477,7 @@ export default function RecruiterApplications() {
           )
         })}
       </div>
+      {!loading && pagination.pages > 1 && <nav aria-label="Applicant pages" className="mt-6 flex items-center justify-between gap-3"><p className="text-sm text-slate-500">Page {page} of {pagination.pages}</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Previous</button><button type="button" disabled={page >= pagination.pages} onClick={() => setPage(value => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Next</button></div></nav>}
     </DashboardLayout>
   )
 }

@@ -1,21 +1,21 @@
 
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   BriefcaseBusiness,
   Users,
   FileText,
-  Settings,
   LogOut,
   Sparkles,
   Brain,
   CalendarDays,
-  Video
+  Video,
+  ShieldCheck
 } from 'lucide-react'
 
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 
-export default function Sidebar({ role }) {
+export default function Sidebar({ role, mobileOpen = false, onNavigate = () => {} }) {
   const { logout, user } = useAuth()
   const navigate = useNavigate()
 
@@ -31,15 +31,18 @@ export default function Sidebar({ role }) {
   const recruiterLinks = [
     { label: 'Overview', path: '/recruiter/dashboard', icon: LayoutDashboard },
     { label: 'Manage Jobs', path: '/recruiter/jobs', icon: BriefcaseBusiness },
-    { label: 'Candidates', path: '/recruiter/candidates', icon: Users },
-    { label: 'Applications', path: '/recruiter/applications', icon: FileText },
+    { label: 'Applicants', path: '/recruiter/applications', icon: Users },
     {label: 'AI Interview Studio',path: '/recruiter/interview-studio',icon: Brain},
     {label: 'Interview Schedule',path: '/recruiter/interviews',icon: Video}
   ]
 
+  const adminLinks = [
+    { label: 'Overview & administration', path: '/admin/dashboard', icon: ShieldCheck }
+  ]
+
   const links = role === 'recruiter'
     ? recruiterLinks
-    : candidateLinks
+    : role === 'admin' ? adminLinks : candidateLinks
 
   const handleLogout = async () => {
     await logout()
@@ -47,11 +50,11 @@ export default function Sidebar({ role }) {
   }
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 min-h-screen p-5 flex flex-col shrink-0">
-      <div className="flex items-center gap-2 text-blue-600 mb-10 px-2">
+    <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 min-h-screen p-5 flex flex-col shrink-0 transition-transform md:sticky md:top-0 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <Link to="/" className="flex items-center gap-2 text-blue-600 mb-10 px-2" aria-label="Visit HireMate home">
         <BriefcaseBusiness size={27} />
         <span className="text-xl font-bold">HireMate</span>
-      </div>
+      </Link>
 
       <p className="text-xs text-slate-400 uppercase font-semibold mb-3 px-3">
         Workspace
@@ -63,6 +66,7 @@ export default function Sidebar({ role }) {
             key={path}
             to={path}
             end
+            onClick={onNavigate}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition ${
                 isActive
@@ -88,12 +92,9 @@ export default function Sidebar({ role }) {
           </p>
         </div>
 
-        <NavLink
-          to={role === 'recruiter' ? '/recruiter/settings' : '/candidate/settings'}
-          className="flex items-center gap-3 px-3 py-3 text-sm text-slate-500"
-        >
-          <Settings size={19} />
-          Settings
+        <NavLink to={role === 'recruiter' ? '/recruiter/profile' : role === 'admin' ? '/admin/profile' : '/candidate/profile'} onClick={onNavigate} className="flex items-center gap-3 px-3 py-3 text-sm text-slate-500">
+          <Users size={19} />
+          Profile
         </NavLink>
 
         <button

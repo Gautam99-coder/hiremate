@@ -1,22 +1,31 @@
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BriefcaseBusiness } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
+import GoogleSignInButton from '../../components/common/GoogleSignInButton'
+import ThemeToggle from '../../components/common/ThemeToggle'
 
 export default function Register() {
-  const { register } = useAuth()
+  const { register, googleSignIn } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
 
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
-    role: 'candidate'
+    role: searchParams.get('role') === 'recruiter' ? 'recruiter' : 'candidate'
   })
+
+  const handleGoogle = async (credential, role) => {
+    await googleSignIn(credential, role)
+    navigate('/', { replace: true })
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -24,13 +33,8 @@ export default function Register() {
     setLoading(true)
 
     try {
-      const { user } = await register(form)
-
-      navigate(
-        user.role === 'recruiter'
-          ? '/recruiter/dashboard'
-          : '/candidate/dashboard'
-      )
+      await register(form)
+      setSent(true)
     } catch (err) {
       setError(
         err.response?.data?.message || 'Registration failed'
@@ -41,7 +45,9 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-5">
+    <div className="relative min-h-screen bg-slate-50 flex items-center justify-center p-5">
+      <Link to="/" className="absolute left-5 top-5 z-10 inline-flex items-center gap-2 rounded-lg bg-white/90 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:text-rose-700"><span aria-hidden="true">←</span> Back to home</Link>
+      <div className="absolute right-4 top-4 z-10"><ThemeToggle/></div>
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
 
         <div className="flex items-center gap-2 text-blue-600 mb-8">
@@ -57,11 +63,13 @@ export default function Register() {
           Join HireMate and discover new opportunities.
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {sent ? <div role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">Account created. Check <strong>{form.email}</strong> for a verification link. You must verify your email before signing in. The link expires in 24 hours.</div> : <form onSubmit={handleSubmit} className="space-y-4">
 
           <div>
-            <label className="text-sm font-medium">Full name</label>
+            <label htmlFor="register-name" className="text-sm font-medium">Full name</label>
             <input
+              id="register-name"
+              autoComplete="name"
               required
               minLength={2}
               maxLength={80}
@@ -76,8 +84,10 @@ export default function Register() {
           </div>
 
           <div>
-            <label className="text-sm font-medium">Email address</label>
+            <label htmlFor="register-email" className="text-sm font-medium">Email address</label>
             <input
+              id="register-email"
+              autoComplete="email"
               type="email"
               required
               value={form.email}
@@ -91,8 +101,10 @@ export default function Register() {
           </div>
 
           <div>
-            <label className="text-sm font-medium">Password</label>
+            <label htmlFor="register-password" className="text-sm font-medium">Password</label>
             <input
+              id="register-password"
+              autoComplete="new-password"
               type="password"
               required
               minLength={8}
@@ -134,7 +146,10 @@ export default function Register() {
           >
             {loading ? 'Creating account...' : 'Create account'}
           </button>
-        </form>
+        </form>}
+
+        {!sent && <><div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200"/>OR SIGN UP WITH<span className="h-px flex-1 bg-slate-200"/></div>
+        <GoogleSignInButton role={form.role} onCredential={handleGoogle} onError={setError}/></>}
 
         <p className="text-sm text-center text-slate-500 mt-6">
           Already have an account?{' '}

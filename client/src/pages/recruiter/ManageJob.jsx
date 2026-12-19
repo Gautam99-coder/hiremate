@@ -10,22 +10,15 @@ export default function ManageJobs() {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
-  const fetchJobs = async () => {
-    try {
-      const { data } = await api.get('/jobs/mine')
-      setJobs(data.jobs)
-      setError('')
-    } catch (err) {
-      setError(err.response?.data?.message || 'Unable to load jobs')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
 
   useEffect(() => {
-    fetchJobs()
-  }, [])
+    api.get('/jobs/mine', { params: { page, limit: 20 } })
+      .then(({ data }) => { setJobs(data.jobs); setPages(data.pagination?.pages || 1) })
+      .catch(err => setError(err.response?.data?.message || 'Unable to load jobs'))
+      .finally(() => setLoading(false))
+  }, [page])
 
   const deleteJob = async (id) => {
     if (!window.confirm('Are you sure you want to delete this job?')) return
@@ -61,7 +54,6 @@ export default function ManageJobs() {
           {error}
         </p>
       )}
-
       {loading ? (
         <p className="text-slate-500">Loading jobs...</p>
       ) : jobs.length === 0 ? (
@@ -115,6 +107,7 @@ export default function ManageJobs() {
           ))}
         </div>
       )}
+      {!loading && pages > 1 && <nav aria-label="Job management pages" className="mt-6 flex items-center justify-between gap-3"><p className="text-sm text-slate-500">Page {page} of {pages}</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Previous</button><button type="button" disabled={page >= pages} onClick={() => setPage(value => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Next</button></div></nav>}
     </DashboardLayout>
   )
 }

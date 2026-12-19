@@ -1,21 +1,30 @@
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BriefcaseBusiness, Eye, EyeOff, Sparkles } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
+import GoogleSignInButton from '../../components/common/GoogleSignInButton'
+import ThemeToggle from '../../components/common/ThemeToggle'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, googleSignIn } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [verificationSent, setVerificationSent] = useState(false)
 
   const [form, setForm] = useState({
     email: '',
     password: ''
   })
+
+  const handleGoogle = async (credential, role) => {
+    await googleSignIn(credential, role)
+    navigate(location.state?.from || '/', { replace: true })
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -23,16 +32,11 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const { user } = await login(form)
+      await login(form)
 
-      navigate(
-        user.role === 'recruiter'
-          ? '/recruiter/dashboard'
-          : user.role === 'admin'
-            ? '/admin/dashboard'
-            : '/candidate/dashboard'
-      )
+      navigate(location.state?.from || '/', { replace: true })
     } catch (err) {
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED') setVerificationSent(true)
       setError(
         err.response?.data?.message || 'Unable to login. Try again.'
       )
@@ -42,7 +46,9 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="relative min-h-screen bg-slate-50 flex">
+      <Link to="/" className="absolute left-5 top-5 z-10 inline-flex items-center gap-2 rounded-lg bg-white/90 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:text-rose-700"><span aria-hidden="true">←</span> Back to home</Link>
+      <div className="absolute right-4 top-4 z-10"><ThemeToggle/></div>
       <div className="hidden lg:flex lg:w-1/2 bg-blue-700 p-16 flex-col justify-between text-white">
         <div className="flex items-center gap-3">
           <BriefcaseBusiness size={30} />
@@ -81,14 +87,17 @@ export default function Login() {
           <p className="text-slate-500 mt-2 mb-8">
             Sign in to continue to your account.
           </p>
+          {location.state?.message && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{location.state.message}</p>}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="login-email" className="block text-sm font-medium mb-2">
                 Email address
               </label>
               <input
                 type="email"
+                id="login-email"
+                autoComplete="email"
                 required
                 value={form.email}
                 onChange={(e) => setForm({
@@ -100,13 +109,17 @@ export default function Login() {
               />
             </div>
 
+            <div className="flex justify-end"><Link to="/forgot-password" className="text-sm font-medium text-blue-700 hover:text-blue-800">Forgot password?</Link></div>
+
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="login-password" className="block text-sm font-medium mb-2">
                 Password
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  id="login-password"
+                  autoComplete="current-password"
                   required
                   value={form.password}
                   onChange={(e) => setForm({
@@ -120,6 +133,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-4 top-3.5 text-slate-400"
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -132,6 +146,7 @@ export default function Login() {
                 {error}
               </p>
             )}
+          {verificationSent && <button type="button" onClick={async () => { try { await import('../../services/api').then(({ default: api }) => api.post('/auth/resend-verification', { email: form.email })); setError('If an unverified account matches that email, a new verification link has been sent.') } catch { setError('Could not resend the verification email. Try again later.') } }} className="text-sm font-semibold text-blue-700 underline">Resend verification email</button>}
 
             <button
               disabled={loading}
@@ -140,6 +155,9 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200"/>OR CONTINUE WITH<span className="h-px flex-1 bg-slate-200"/></div>
+          <GoogleSignInButton onCredential={handleGoogle} onError={setError}/>
 
           <p className="text-center text-sm text-slate-500 mt-8">
             Don't have an account?{' '}

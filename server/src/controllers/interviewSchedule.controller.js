@@ -7,6 +7,7 @@ import {
   sendInterviewUpdatedEmail,
   sendInterviewCancelledEmail
 } from '../services/interviewNotificationService.js'
+import { createNotification } from '../services/notificationService.js'
 
 // ==========================================
 // RECRUITER: SCHEDULE AN INTERVIEW
@@ -16,6 +17,7 @@ export const createInterviewSchedule = async (req, res, next) => {
     const {
       applicationId,
       scheduledAt,
+      timeZone = 'UTC',
       durationMinutes = 30,
       mode,
       meetingLink = '',
@@ -43,6 +45,12 @@ export const createInterviewSchedule = async (req, res, next) => {
         success: false,
         message: 'Interview must be scheduled for a future date'
       })
+    }
+
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone }).format(interviewDate)
+    } catch {
+      return res.status(400).json({ success: false, message: 'Please provide a valid IANA time zone' })
     }
 
     if (
@@ -110,6 +118,7 @@ export const createInterviewSchedule = async (req, res, next) => {
       candidate: application.candidate,
       recruiter: req.user._id,
       scheduledAt: interviewDate,
+      timeZone,
       durationMinutes: Number(durationMinutes),
       mode,
       meetingLink: mode === 'online' ? meetingLink.trim() : '',
@@ -120,6 +129,8 @@ export const createInterviewSchedule = async (req, res, next) => {
       .populate('candidate', 'name email')
       .populate('job', 'title companyName location')
       .populate('application', 'status')
+
+    await createNotification({ recipient: application.candidate, type: 'interview', title: 'Interview scheduled', message: `An interview for ${application.job.title} has been scheduled.`, link: '/candidate/interviews' })
 
     // Send interview confirmation email
     try {
@@ -219,6 +230,7 @@ export const updateInterviewSchedule = async (req, res, next) => {
 
     const {
       scheduledAt,
+      timeZone,
       durationMinutes,
       mode,
       meetingLink,
@@ -263,6 +275,15 @@ export const updateInterviewSchedule = async (req, res, next) => {
       }
 
       interview.scheduledAt = newDate
+    }
+
+    if (timeZone !== undefined) {
+      try {
+        new Intl.DateTimeFormat('en-US', { timeZone }).format(interview.scheduledAt)
+      } catch {
+        return res.status(400).json({ success: false, message: 'Please provide a valid IANA time zone' })
+      }
+      interview.timeZone = timeZone
     }
 
     // Update duration
@@ -393,11 +414,22 @@ export const updateInterviewSchedule = async (req, res, next) => {
     if (wasRescheduled || wasReopened) {
       interview.reminders = {
         twentyFourHourSentAt: null,
-        oneHourSentAt: null
+        oneHourSentAt: null,
+        twentyFourHourClaimedUntil: null,
+        oneHourClaimedUntil: null,
+        twentyFourHourNextAttemptAt: null,
+        oneHourNextAttemptAt: null,
+        twentyFourHourClaimToken: null,
+        oneHourClaimToken: null
       }
     }
 
     await interview.save()
+
+    if (wasCancelled || wasRescheduled || wasReopened) {
+      const populatedJob = await interview.populate('job', 'title')
+      await createNotification({ recipient: interview.candidate, type: 'interview', title: wasCancelled ? 'Interview cancelled' : 'Interview updated', message: wasCancelled ? `Your interview for ${populatedJob.job?.title || 'a position'} was cancelled.` : `Your interview for ${populatedJob.job?.title || 'a position'} was updated.`, link: '/candidate/interviews' })
+    }
 
     // Get updated populated interview
     const updatedInterview = await InterviewSchedule.findById(interview._id)

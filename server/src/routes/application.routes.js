@@ -5,7 +5,8 @@ import {
   applyForJob,
   getMyApplications,
   getRecruiterApplications,
-  updateApplicationStatus
+  updateApplicationStatus,
+  getApplicationResume
 } from '../controllers/application.controller.js'
 
 import {
@@ -45,6 +46,8 @@ router.get(
   authorize('recruiter'),
   getRecruiterApplications
 )
+
+router.get('/:id/resume', protect, authorize('recruiter'), getApplicationResume)
 
 router.patch(
   '/:id/status',

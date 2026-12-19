@@ -31,6 +31,12 @@ const interviewScheduleSchema = new mongoose.Schema(
       required: true
     },
 
+    timeZone: {
+      type: String,
+      trim: true,
+      default: 'UTC'
+    },
+
     durationMinutes: {
       type: Number,
       min: 15,
@@ -62,16 +68,16 @@ const interviewScheduleSchema = new mongoose.Schema(
       default: 'scheduled'
     },
 
-reminders: {
-  twentyFourHourSentAt: {
-    type: Date,
-    default: null
-  },
-  oneHourSentAt: {
-    type: Date,
-    default: null
-  }
-},
+    reminders: {
+      twentyFourHourSentAt: { type: Date, default: null },
+      oneHourSentAt: { type: Date, default: null },
+      twentyFourHourClaimedUntil: { type: Date, default: null },
+      oneHourClaimedUntil: { type: Date, default: null },
+      twentyFourHourNextAttemptAt: { type: Date, default: null },
+      oneHourNextAttemptAt: { type: Date, default: null },
+      twentyFourHourClaimToken: { type: String, default: null },
+      oneHourClaimToken: { type: String, default: null }
+    },
 
 
     feedback: {

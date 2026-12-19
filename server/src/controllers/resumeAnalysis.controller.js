@@ -1,7 +1,9 @@
 import mongoose from 'mongoose'
-import groq from '../config/groq.js'
+import { getGroqClient } from '../config/groq.js'
 import Resume from '../models/resume.js'
 import ResumeAnalysis from '../models/resumeAnalysis.js'
+
+const isStringArray = value => Array.isArray(value) && value.every(item => typeof item === 'string')
 
 export const analyzeResume = async (req, res) => {
   try {
@@ -37,7 +39,7 @@ export const analyzeResume = async (req, res) => {
     // Limit the text sent to the AI
     const resumeText = resume.extractedText.slice(0, 12000)
 
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroqClient().chat.completions.create({
       model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
 
       messages: [
@@ -108,12 +110,13 @@ Rules:
       analysis.overallScore > 100 ||
       typeof analysis.summary !== 'string' ||
       !analysis.skills ||
-      !Array.isArray(analysis.skills.technical) ||
-      !Array.isArray(analysis.skills.soft) ||
-      !Array.isArray(analysis.education) ||
-      !Array.isArray(analysis.strengths) ||
-      !Array.isArray(analysis.improvements) ||
-      !Array.isArray(analysis.recommendedRoles)
+      !isStringArray(analysis.skills.technical) ||
+      !isStringArray(analysis.skills.soft) ||
+      !isStringArray(analysis.education) ||
+      !isStringArray(analysis.strengths) ||
+      !isStringArray(analysis.improvements) ||
+      !isStringArray(analysis.recommendedRoles) ||
+      (analysis.experienceSummary !== undefined && typeof analysis.experienceSummary !== 'string')
     ) {
       throw new Error('AI returned an invalid analysis format')
     }
@@ -153,7 +156,8 @@ Rules:
     })
 
   } catch (error) {
-    console.error('Resume analysis error:', error)
+    if (error.statusCode === 503) return res.status(503).json({ success: false, message: error.message })
+    console.error('Resume analysis error:', error.message)
 
     return res.status(500).json({
       success: false,

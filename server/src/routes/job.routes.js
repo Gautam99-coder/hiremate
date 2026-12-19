@@ -24,6 +24,7 @@ import {
 } from '../middleware/auth.middleware.js'
 
 import { validate } from '../middleware/validate.middleware.js'
+import aiRateLimit from '../middleware/aiRateLimit.middleware.js'
 
 const router = Router()
 
@@ -58,6 +59,7 @@ router.post(
   '/generate-description',
   protect,
   authorize('recruiter'),
+  aiRateLimit,
   generateJobDescription
 )
 // Update job

@@ -163,42 +163,39 @@ export default function MyApplications() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('all')
-
-  const fetchApplications = async () => {
-    try {
-      setLoading(true)
-      setError('')
-
-      const { data } = await api.get('/applications/mine')
-      setApplications(data.applications || [])
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        'Unable to load applications. Please try again.'
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, pages: 1, total: 0 })
+  const [statusStats, setStatusStats] = useState({})
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
-    fetchApplications()
-  }, [])
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setLoading(true); setError('')
+      try {
+        const params = { page, limit: 20, search, ...(selectedStatus !== 'all' ? { status: selectedStatus } : {}) }
+        const { data } = await api.get('/applications/mine', { params })
+        if (active) {
+          setApplications(data.applications || [])
+          setPagination({ page, limit: 20, pages: data.pagination?.pages || 1, total: data.total || 0 })
+          setStatusStats(data.stats || {})
+        }
+      } catch (err) { if (active) setError(err.response?.data?.message || 'Unable to load applications. Please try again.') }
+      finally { if (active) setLoading(false) }
+    }, 150)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [page, search, selectedStatus, refreshKey])
+
+  const fetchApplications = () => setRefreshKey(value => value + 1)
 
   const stats = useMemo(() => {
     return {
-      total: applications.length,
-      shortlisted: applications.filter(
-        app => app.status === 'shortlisted'
-      ).length,
-      rejected: applications.filter(
-        app => app.status === 'rejected'
-      ).length,
-      inProgress: applications.filter(
-        app => ['applied', 'reviewing'].includes(app.status)
-      ).length
+      total: pagination.total || applications.length,
+      shortlisted: statusStats.shortlisted ?? applications.filter(app => app.status === 'shortlisted').length,
+      rejected: statusStats.rejected ?? applications.filter(app => app.status === 'rejected').length,
+      inProgress: (statusStats.applied ?? applications.filter(app => app.status === 'applied').length) + (statusStats.reviewing ?? applications.filter(app => app.status === 'reviewing').length)
     }
-  }, [applications])
+  }, [applications, pagination.total, statusStats])
 
   const filteredApplications = useMemo(() => {
     return applications.filter(application => {
@@ -304,7 +301,7 @@ export default function MyApplications() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1) }}
                 placeholder="Search by job title or company..."
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500"
               />
@@ -318,7 +315,7 @@ export default function MyApplications() {
 
               <select
                 value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
+                onChange={(e) => { setSelectedStatus(e.target.value); setPage(1) }}
                 className="w-full appearance-none pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white outline-none focus:ring-2 focus:ring-blue-100"
               >
                 <option value="all">All Applications</option>
@@ -332,8 +329,8 @@ export default function MyApplications() {
             </div>
           </div>
 
-          <p className="text-xs text-slate-400 mt-3">
-            Showing {filteredApplications.length} of {applications.length} applications
+      <p className="text-xs text-slate-400 mt-3">
+            Showing {filteredApplications.length} of {pagination.total} applications
           </p>
         </div>
 
@@ -403,6 +400,7 @@ export default function MyApplications() {
                 onClick={() => {
                   setSearch('')
                   setSelectedStatus('all')
+                  setPage(1)
                 }}
                 className="text-blue-600 font-semibold text-sm mt-4"
               >
@@ -502,6 +500,7 @@ export default function MyApplications() {
             })}
           </div>
         )}
+        {!loading && pagination.pages > 1 && <nav aria-label="Application pages" className="flex items-center justify-between gap-3"><p className="text-sm text-slate-500">Page {page} of {pagination.pages}</p><div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Previous</button><button type="button" disabled={page >= pagination.pages} onClick={() => setPage(value => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Next</button></div></nav>}
       </div>
     </DashboardLayout>
   )

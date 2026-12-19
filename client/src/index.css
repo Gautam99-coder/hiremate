@@ -18,3 +18,69 @@ body {
   min-width: 320px;
   min-height: 100vh;
 }
+
+html[data-theme='dark'] { color-scheme: dark; }
+html[data-theme='dark'] body { background: #0b1220; color: #e2e8f0; }
+html[data-theme='dark'] .bg-slate-50 { background-color: #0b1220 !important; }
+html[data-theme='dark'] .bg-white { background-color: #111b2c !important; }
+html[data-theme='dark'] .bg-blue-50 { background-color: #172b49 !important; }
+html[data-theme='dark'] .bg-blue-100 { background-color: #1e3a5f !important; }
+html[data-theme='dark'] .bg-slate-100 { background-color: #1e293b !important; }
+html[data-theme='dark'] .bg-gray-50 { background-color: #0b1220 !important; }
+html[data-theme='dark'] .bg-gray-100 { background-color: #1e293b !important; }
+html[data-theme='dark'] .bg-green-50,
+html[data-theme='dark'] .bg-emerald-50 { background-color: #123329 !important; }
+html[data-theme='dark'] .bg-red-50 { background-color: #3b1d27 !important; }
+html[data-theme='dark'] .bg-amber-50,
+html[data-theme='dark'] .bg-yellow-50 { background-color: #3a2c14 !important; }
+html[data-theme='dark'] .bg-slate-950\/30 { background-color: rgb(0 0 0 / 55%) !important; }
+html[data-theme='dark'] .text-slate-900,
+html[data-theme='dark'] .text-slate-800,
+html[data-theme='dark'] .text-gray-900 { color: #f1f5f9 !important; }
+html[data-theme='dark'] .text-slate-700,
+html[data-theme='dark'] .text-slate-600,
+html[data-theme='dark'] .text-gray-700,
+html[data-theme='dark'] .text-gray-600 { color: #cbd5e1 !important; }
+html[data-theme='dark'] .text-slate-500 { color: #a8b5c7 !important; }
+html[data-theme='dark'] .text-slate-400 { color: #94a3b8 !important; }
+html[data-theme='dark'] .text-blue-700 { color: #93c5fd !important; }
+html[data-theme='dark'] .text-blue-600,
+html[data-theme='dark'] .text-indigo-600 { color: #93c5fd !important; }
+html[data-theme='dark'] .border-slate-100,
+html[data-theme='dark'] .border-slate-200 { border-color: #263449 !important; }
+html[data-theme='dark'] .border-slate-300 { border-color: #42516a !important; }
+html[data-theme='dark'] .border-gray-200 { border-color: #263449 !important; }
+html[data-theme='dark'] .border-gray-300 { border-color: #42516a !important; }
+html[data-theme='dark'] input:not([type='checkbox']):not([type='radio']),
+html[data-theme='dark'] textarea,
+html[data-theme='dark'] select { background-color: #111b2c; color: #e2e8f0; }
+html[data-theme='dark'] input::placeholder,
+html[data-theme='dark'] textarea::placeholder { color: #8291a7; }
+html[data-theme='dark'] .hover\:bg-slate-50:hover,
+html[data-theme='dark'] .hover\:bg-slate-100:hover { background-color: #1e293b !important; }
+
+/* HireMate editorial ivory and Oxford navy system. */
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #1e293b;
+  background: #fdfcf8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --hm-ivory: #fdfcf8;
+  --hm-paper: #ffffff;
+  --hm-navy: #1e293b;
+  --hm-rose: #e11d48;
+}
+body { background: var(--hm-ivory); color: var(--hm-navy); }
+.bg-slate-50, .bg-gray-50 { background-color: var(--hm-ivory) !important; }
+.bg-white { background-color: var(--hm-paper) !important; }
+.text-slate-900, .text-slate-800, .text-gray-900 { color: var(--hm-navy) !important; }
+.bg-blue-600, .bg-blue-700, .bg-indigo-600 { background-color: var(--hm-navy) !important; }
+.hover\:bg-blue-700:hover, .hover\:bg-blue-800:hover, .hover\:bg-indigo-700:hover { background-color: #334155 !important; }
+.text-blue-700, .text-blue-600, .text-indigo-600 { color: var(--hm-navy) !important; }
+.hover\:text-blue-600:hover, .hover\:text-blue-700:hover { color: var(--hm-rose) !important; }
+.border-blue-600, .border-blue-500 { border-color: var(--hm-navy) !important; }
+.focus\:ring-blue-500:focus, .focus-visible\:outline-blue-600:focus-visible { --tw-ring-color: #64748b !important; outline-color: #64748b !important; }
+.focus-within\:ring-slate-300:focus-within { --tw-ring-color: #cbd5e1 !important; }
+input, textarea, select { accent-color: var(--hm-navy); }
+::selection { background: #ffe4e8; color: #1e293b; }

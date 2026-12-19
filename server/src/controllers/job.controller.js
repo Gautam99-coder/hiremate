@@ -1,7 +1,11 @@
 
 import mongoose from 'mongoose'
 import Job from '../models/job.js'
-import groq from '../config/groq.js'
+import { getGroqClient } from '../config/groq.js'
+import Application from '../models/application.js'
+import { createNotification } from '../services/notificationService.js'
+
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // ==========================================
 // CREATE JOB
@@ -35,8 +39,12 @@ export const getJobs = async (req, res, next) => {
       page = '1'
     } = req.query
 
-    const pageNumber = Math.max(1, Number(page) || 1)
+    const pageNumber = Math.max(1, Math.min(100000, Number.parseInt(page, 10) || 1))
     const limit = 10
+
+    if ([search, location, type].some(value => Array.isArray(value) || (value !== undefined && typeof value !== 'string'))) {
+      return res.status(400).json({ success: false, message: 'Invalid job search filters' })
+    }
 
     const filter = {
       status: 'published'
@@ -45,20 +53,23 @@ export const getJobs = async (req, res, next) => {
     // Search by job title, company or skills
     if (search.trim()) {
       filter.$text = {
-        $search: search.trim()
+        $search: search.trim().slice(0, 100)
       }
     }
 
     // Filter by location
     if (location.trim()) {
       filter.location = {
-        $regex: location.trim(),
+        $regex: escapeRegex(location.trim().slice(0, 100)),
         $options: 'i'
       }
     }
 
     // Filter by employment type
     if (type) {
+      if (!['Full-time', 'Part-time', 'Contract', 'Internship'].includes(type)) {
+        return res.status(400).json({ success: false, message: 'Invalid employment type filter' })
+      }
       filter.employmentType = type
     }
 
@@ -92,15 +103,22 @@ export const getJobs = async (req, res, next) => {
 // ==========================================
 export const getMyJobs = async (req, res, next) => {
   try {
-    const jobs = await Job.find({
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1))
+    const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit, 10) || 20))
+    const filter = {
       createdBy: req.user._id
-    }).sort({
-      createdAt: -1
-    })
+    }
+    const [jobs, total, statusCounts] = await Promise.all([
+      Job.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Job.countDocuments(filter),
+      Job.aggregate([{ $match: { createdBy: req.user._id } }, { $group: { _id: '$status', count: { $sum: 1 } } }])
+    ])
 
     res.status(200).json({
       success: true,
-      total: jobs.length,
+      total,
+      pagination: { page, limit, pages: Math.ceil(total / limit) },
+      stats: statusCounts.reduce((result, row) => ({ ...result, [row._id]: row.count }), {}),
       jobs
     })
   } catch (error) {
@@ -204,9 +222,21 @@ export const updateJob = async (req, res, next) => {
       })
     }
 
+    const previousStatus = job.status
     Object.assign(job, req.body)
 
     await job.save()
+
+    if (req.body.status !== undefined && req.body.status !== previousStatus) {
+      const applications = await Application.find({ job: job._id }).select('candidate').lean()
+      await Promise.all(applications.map(application => createNotification({
+        recipient: application.candidate,
+        type: 'job_update',
+        title: 'Job listing updated',
+        message: `${job.title} is now ${job.status}.`,
+        link: '/candidate/applications'
+      })))
+    }
 
     res.status(200).json({
       success: true,
@@ -330,7 +360,7 @@ Rules:
 - Return JSON only, without markdown fences.
 `
 
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroqClient().chat.completions.create({
       model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
       messages: [
         {
@@ -358,7 +388,9 @@ Rules:
     if (
       typeof generated.description !== 'string' ||
       !Array.isArray(generated.requirements) ||
-      !Array.isArray(generated.skills)
+      !generated.requirements.every(item => typeof item === 'string') ||
+      !Array.isArray(generated.skills) ||
+      !generated.skills.every(item => typeof item === 'string')
     ) {
       throw new Error('AI returned an invalid job description')
     }

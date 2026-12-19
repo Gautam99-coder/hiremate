@@ -22,10 +22,19 @@ const userSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: true,
+      required() { return this.authProvider === 'local' },
       minlength: 8,
       select: false
     },
+
+    authProvider: { type: String, enum: ['local', 'google'], default: 'local' },
+    emailVerified: { type: Boolean, default: true },
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
+    googleId: { type: String, unique: true, sparse: true, select: false },
+    authVersion: { type: Number, default: 0 },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
 
     role: {
       type: String,
@@ -37,6 +46,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: ''
     },
+    avatarPublicId: { type: String, select: false, default: '' },
 
     headline: {
       type: String,
@@ -47,6 +57,12 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: []
     },
+
+    companyName: { type: String, trim: true, maxlength: 120, default: '' },
+    companyWebsite: { type: String, trim: true, maxlength: 200, default: '' },
+    companyDescription: { type: String, trim: true, maxlength: 2000, default: '' },
+    recruiterVerification: { type: String, enum: ['unsubmitted', 'pending', 'verified', 'rejected'], default: 'unsubmitted' },
+    recruiterVerificationNote: { type: String, trim: true, maxlength: 500, default: '' },
 
     isActive: {
       type: Boolean,

@@ -7,6 +7,8 @@ export const applyJobSchema = z.object({
     'Invalid job ID'
   ),
 
+  resumeId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid resume ID').optional(),
+
   resumeUrl: z.string().trim().url().optional().or(z.literal('')),
 
   coverLetter: z.string().trim().max(

@@ -10,11 +10,13 @@ import {
   XCircle
 } from 'lucide-react'
 import api from '../../services/api'
+import DashboardLayout from '../../components/layout/DashboardLayout'
 
-const formatDate = date =>
+const formatDate = (date, timeZone = 'UTC') =>
   new Date(date).toLocaleString('en-IN', {
     dateStyle: 'full',
-    timeStyle: 'short'
+    timeStyle: 'short',
+    timeZone
   })
 
 const MyInterviews = () => {
@@ -55,9 +57,7 @@ const MyInterviews = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <DashboardLayout role="candidate"><div className="flex justify-center py-20"><Loader2 className="animate-spin" size={32} /></div></DashboardLayout>
     )
   }
 
@@ -81,7 +81,7 @@ const MyInterviews = () => {
       <div className="space-y-3 text-sm text-gray-600">
         <p className="flex items-center gap-2">
           <CalendarDays size={17} />
-          {formatDate(interview.scheduledAt)}
+          {formatDate(interview.scheduledAt, interview.timeZone)} ({interview.timeZone || 'UTC'})
         </p>
 
         <p className="flex items-center gap-2">
@@ -145,6 +145,7 @@ const MyInterviews = () => {
   )
 
   return (
+    <DashboardLayout role="candidate">
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">
@@ -199,6 +200,7 @@ const MyInterviews = () => {
         )}
       </section>
     </div>
+    </DashboardLayout>
   )
 }
 

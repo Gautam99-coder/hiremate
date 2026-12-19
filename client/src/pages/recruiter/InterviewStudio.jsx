@@ -43,6 +43,7 @@ export default function InterviewStudio() {
         setJobs(recruiterJobs)
 
         if (recruiterJobs.length > 0) {
+          setSavedLoading(true)
           setSelectedJob(recruiterJobs[0]._id)
         }
       } catch (err) {
@@ -59,20 +60,11 @@ export default function InterviewStudio() {
 
   // Load saved interview kit whenever selected job changes
   useEffect(() => {
-    if (!selectedJob) {
-      setInterviewKit(null)
-      return
-    }
+    if (!selectedJob) return
 
     let active = true
 
     const loadInterviewKit = async () => {
-      setSavedLoading(true)
-      setInterviewKit(null)
-      setError('')
-      setMessage('')
-      setExpandedQuestions([])
-
       try {
         const response = await api.get(`/interviews/${selectedJob}`)
 
@@ -282,7 +274,14 @@ export default function InterviewStudio() {
 
             <select
               value={selectedJob}
-              onChange={e => setSelectedJob(e.target.value)}
+              onChange={e => {
+                setSavedLoading(Boolean(e.target.value))
+                setInterviewKit(null)
+                setError('')
+                setMessage('')
+                setExpandedQuestions([])
+                setSelectedJob(e.target.value)
+              }}
               disabled={jobsLoading || jobs.length === 0}
               className="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
             >

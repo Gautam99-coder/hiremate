@@ -4,14 +4,17 @@ import Application from '../models/application.js'
 import Job from '../models/job.js'
 import ResumeAnalysis from '../models/resumeAnalysis.js'
 import JobMatch from '../models/jobMatch.js'
+import Resume from '../models/resume.js'
+import cloudinary from '../config/cloudinary.js'
 import { sendApplicationStatusEmail } from '../services/applicationNotificationService.js'
+import { createNotification } from '../services/notificationService.js'
 
 // ==========================================
 // CANDIDATE: APPLY FOR A JOB
 // ==========================================
 export const applyForJob = async (req, res, next) => {
   try {
-    const { jobId, resumeUrl = '', coverLetter = '' } = req.body
+    const { jobId, resumeId, resumeUrl = '', coverLetter = '' } = req.body
 
     const job = await Job.findOne({
       _id: jobId,
@@ -23,6 +26,12 @@ export const applyForJob = async (req, res, next) => {
         success: false,
         message: 'Job not found or no longer accepting applications'
       })
+    }
+
+    let resume
+    if (resumeId) {
+      resume = await Resume.findOne({ _id: resumeId, candidate: req.user._id }).select('_id')
+      if (!resume) return res.status(403).json({ success: false, message: 'You can only attach a resume from your own account' })
     }
 
     const existingApplication = await Application.findOne({
@@ -41,8 +50,14 @@ export const applyForJob = async (req, res, next) => {
       job: jobId,
       candidate: req.user._id,
       resumeUrl,
+      resume: resume?._id || null,
       coverLetter
     })
+
+    await Promise.all([
+      createNotification({ recipient: req.user._id, type: 'application', title: 'Application submitted', message: `Your application for ${job.title} was submitted.`, link: '/candidate/applications' }),
+      createNotification({ recipient: job.createdBy, type: 'application', title: 'New candidate application', message: `A candidate applied for ${job.title}.`, link: '/recruiter/applications' })
+    ])
 
     return res.status(201).json({
       success: true,
@@ -61,23 +76,57 @@ export const applyForJob = async (req, res, next) => {
   }
 }
 
+export const getApplicationResume = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid application ID' })
+    const application = await Application.findById(req.params.id).populate('job', 'createdBy')
+    if (!application) return res.status(404).json({ success: false, message: 'Application not found' })
+    if (!application.job || application.job.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to view this resume' })
+    }
+    if (!application.resume) return res.status(404).json({ success: false, message: 'No uploaded resume is attached to this application' })
+    const resume = await Resume.findOne({ _id: application.resume, candidate: application.candidate }).select('publicId format originalName')
+    if (!resume) return res.status(404).json({ success: false, message: 'Attached resume is unavailable' })
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      return res.status(503).json({ success: false, message: 'Resume storage is not configured' })
+    }
+    const expiresAt = Math.floor(Date.now() / 1000) + 300
+    const url = cloudinary.utils.private_download_url(resume.publicId, resume.format, { resource_type: 'raw', type: 'authenticated', expires_at: expiresAt })
+    return res.json({ success: true, url, originalName: resume.originalName, expiresAt })
+  } catch (error) { next(error) }
+}
+
 // ==========================================
 // CANDIDATE: GET MY APPLICATIONS
 // ==========================================
 export const getMyApplications = async (req, res, next) => {
   try {
-    const applications = await Application.find({
-      candidate: req.user._id
-    })
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1))
+    const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit, 10) || 20))
+    const filter = { candidate: req.user._id }
+    if (['applied', 'reviewing', 'shortlisted', 'rejected', 'hired'].includes(req.query.status)) filter.status = req.query.status
+    const search = req.query.search?.trim().slice(0, 100)
+    if (search) {
+      const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const matchingJobs = await Job.find({ $or: [{ title: new RegExp(safeSearch, 'i') }, { companyName: new RegExp(safeSearch, 'i') }] }).distinct('_id')
+      filter.job = { $in: matchingJobs }
+    }
+    const [applications, total, statusCounts] = await Promise.all([
+      Application.find(filter)
       .populate({
         path: 'job',
         select: 'title companyName location employmentType workplace status'
       })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Application.countDocuments(filter),
+      Application.aggregate([{ $match: { candidate: req.user._id } }, { $group: { _id: '$status', count: { $sum: 1 } } }])
+    ])
 
     return res.status(200).json({
       success: true,
-      total: applications.length,
+      total,
+      pagination: { page, limit, pages: Math.ceil(total / limit) },
+      stats: statusCounts.reduce((result, row) => ({ ...result, [row._id]: row.count }), {}),
       applications
     })
   } catch (error) {
@@ -122,7 +171,11 @@ export const getRecruiterApplications = async (req, res, next) => {
       filter.job = req.query.jobId
     }
 
-    const applications = await Application.find(filter)
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1))
+    const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit, 10) || 20))
+    if (['applied', 'reviewing', 'shortlisted', 'rejected', 'hired'].includes(req.query.status)) filter.status = req.query.status
+    const [applications, total, statusCounts] = await Promise.all([
+      Application.find(filter)
       .populate({
         path: 'candidate',
         select: 'name email'
@@ -131,7 +184,10 @@ export const getRecruiterApplications = async (req, res, next) => {
         path: 'job',
         select: 'title companyName location'
       })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Application.countDocuments(filter),
+      Application.aggregate([{ $match: { job: { $in: jobIds } } }, { $group: { _id: '$status', count: { $sum: 1 } } }])
+    ])
 
     const candidateIds = [
       ...new Set(
@@ -210,7 +266,9 @@ export const getRecruiterApplications = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      total: applicationsWithInsights.length,
+      total,
+      pagination: { page, limit, pages: Math.ceil(total / limit) },
+      stats: statusCounts.reduce((result, row) => ({ ...result, [row._id]: row.count }), {}),
       applications: applicationsWithInsights
     })
   } catch (error) {
@@ -265,6 +323,10 @@ export const updateApplicationStatus = async (req, res, next) => {
 
     await application.save()
 
+    if (previousStatus !== application.status) {
+      await createNotification({ recipient: application.candidate, type: 'application_status', title: 'Application status updated', message: `Your application for ${application.job.title} is now ${application.status}.`, link: '/candidate/applications' })
+    }
+
     // Populate candidate and job for notification
     const updatedApplication = await Application.findById(application._id)
       .populate('candidate', 'name email')
@@ -273,7 +335,7 @@ export const updateApplicationStatus = async (req, res, next) => {
     // Send email only when status actually changes
     if (
       previousStatus !== updatedApplication.status &&
-      ['shortlisted', 'rejected', 'selected'].includes(updatedApplication.status)
+      ['shortlisted', 'rejected', 'hired'].includes(updatedApplication.status)
     ) {
       try {
         await sendApplicationStatusEmail(

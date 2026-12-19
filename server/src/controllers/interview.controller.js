@@ -1,6 +1,6 @@
 
 import mongoose from 'mongoose'
-import groq from '../config/groq.js'
+import { getGroqClient } from '../config/groq.js'
 import Job from '../models/job.js'
 import InterviewKit from '../models/interviewKit.js'
 
@@ -104,7 +104,7 @@ RULES:
 - Do not include markdown or text outside the JSON.
 `
 
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroqClient().chat.completions.create({
       model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
       messages: [
         {
@@ -141,11 +141,13 @@ RULES:
     }
 
     const validQuestions = questions.every(q =>
+      q && typeof q === 'object' &&
       typeof q.question === 'string' &&
       ['Technical', 'Behavioral'].includes(q.category) &&
       q.difficulty === difficulty &&
       typeof q.expectedAnswer === 'string' &&
-      Array.isArray(q.evaluationCriteria)
+      Array.isArray(q.evaluationCriteria) &&
+      q.evaluationCriteria.every(item => typeof item === 'string')
     )
 
     if (!validQuestions) {

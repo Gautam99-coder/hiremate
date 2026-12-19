@@ -13,7 +13,9 @@ const fileFilter = (req, file, cb) => {
     return cb(null, true)
   }
 
-  cb(new Error('Only PDF and DOCX resumes are allowed'))
+  const error = new Error('Only PDF and DOCX resumes are allowed')
+  error.status = 400
+  cb(error)
 }
 
 const upload = multer({

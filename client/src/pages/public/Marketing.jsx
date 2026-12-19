@@ -1,64 +1,1103 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, Check, ChevronDown, Compass, Search, ShieldCheck, Sparkles, Target, Users, WandSparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  BadgeCheck,
+  BriefcaseBusiness,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  Compass,
+  Menu,
+  Pause,
+  Play,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Users,
+  WandSparkles,
+  X
+} from 'lucide-react'
 
 const plans = [
-  { name: 'Launch', price: 'Free', cadence: 'to get started', description: 'A simple home for your first hires.', features: ['Up to 3 active job posts', 'Applicant tracking', 'Candidate profiles', 'Interview scheduling'], cta: 'Start for free', highlighted: false },
-  { name: 'Growth', price: '₹2,499', cadence: 'per month · planned launch price', description: 'More signal and less busywork for growing teams.', features: ['Everything in Launch', 'AI candidate matching', 'Resume insights', 'Interview Studio', 'Priority job visibility'], cta: 'Choose Growth', highlighted: true },
-  { name: 'Scale', price: 'Custom', cadence: 'for larger hiring teams', description: 'A tailored workspace for multi-role hiring.', features: ['Everything in Growth', 'Multiple recruiter seats', 'Custom hiring workflows', 'Onboarding and support'], cta: 'Request early access', highlighted: false }
+  {
+    name: 'Launch',
+    price: 'Free',
+    cadence: 'to get started',
+    description: 'A calm, uncluttered home for your very first hires.',
+    features: ['Up to 3 active job posts', 'Applicant tracking', 'Candidate profiles', 'Interview scheduling'],
+    cta: 'Start for free',
+    accent: 'bg-[#E8EFE8]',
+    highlighted: false
+  },
+  {
+    name: 'Growth',
+    price: '₹2,499',
+    cadence: 'per month · planned launch price',
+    description: 'More signal and less busywork for growing teams.',
+    features: ['Everything in Launch', 'AI candidate matching', 'Resume insights', 'Interview Studio', 'Priority job visibility'],
+    cta: 'Choose Growth',
+    accent: 'bg-[#FFB7B2]/35',
+    highlighted: true
+  },
+  {
+    name: 'Scale',
+    price: 'Custom',
+    cadence: 'for larger hiring teams',
+    description: 'A tailored workspace for multi-role hiring.',
+    features: ['Everything in Growth', 'Multiple recruiter seats', 'Custom hiring workflows', 'Onboarding and support'],
+    cta: 'Request early access',
+    accent: 'bg-[#EFEDF4]',
+    highlighted: false
+  }
 ]
 
-const navLinks = [['Platform', '/solutions'], ['Solutions', '/solutions'], ['Success stories', '/about'], ['Pricing', '/pricing']]
+const platformItems = [
+  {
+    title: 'AI Resume Insights',
+    desc: 'Distill long resumes into clear, readable skill signals.',
+    to: '/solutions#resume',
+    badge: 'Signal',
+    tone: 'bg-[#FFB7B2]/30 text-[#232625]',
+    icon: WandSparkles
+  },
+  {
+    title: 'Smart Candidate Matching',
+    desc: 'Surface strong fits without keyword guesswork.',
+    to: '/solutions#matching',
+    badge: 'Match',
+    tone: 'bg-[#E8EFE8] text-[#4A6352]',
+    icon: Target
+  },
+  {
+    title: 'Interview Studio',
+    desc: 'Structured kits, calm scheduling, and live notes.',
+    to: '/solutions#interviews',
+    badge: 'Flow',
+    tone: 'bg-[#EFEDF4] text-[#5B5372]',
+    icon: CalendarClock
+  },
+  {
+    title: 'Collaborative Pipeline',
+    desc: 'Keep recruiters and hiring managers gently aligned.',
+    to: '/solutions#pipeline',
+    badge: 'Team',
+    tone: 'bg-[#FFF3E6] text-[#6B4F35]',
+    icon: Users
+  }
+]
+
+const solutionItems = [
+  {
+    title: 'For Recruiting Teams',
+    desc: 'Publish roles, review applicants, and schedule interviews calmly.',
+    to: '/register?role=recruiter',
+    pill: 'Hiring',
+    tone: 'bg-[#E8EFE8] text-[#4A6352]',
+    icon: BriefcaseBusiness
+  },
+  {
+    title: 'For Job Seekers',
+    desc: 'Discover roles, check resume fit, and prep for interviews.',
+    to: '/register?role=candidate',
+    pill: 'Careers',
+    tone: 'bg-[#FFB7B2]/35 text-[#232625]',
+    icon: Compass
+  },
+  {
+    title: 'Explore All Workflows',
+    desc: 'Compare recruiter and candidate tools side by side.',
+    to: '/solutions',
+    pill: 'Overview',
+    tone: 'bg-[#EFEDF4] text-[#5B5372]',
+    icon: Sparkles
+  }
+]
+
+const walkthroughChapters = [
+  {
+    id: 'signal',
+    label: '01 · Resume Signal',
+    note: 'no more skimming 40-page PDFs at midnight',
+    title: 'Turn dense resumes into calm, structured clarity',
+    summary: 'HireMate reads PDF and DOCX resumes and highlights verified skills, role alignment, and thoughtful discussion prompts in seconds.',
+    chip: 'AI Resume Parser',
+    bg: 'bg-[#E8EFE8]/70'
+  },
+  {
+    id: 'match',
+    label: '02 · Gentle Matching',
+    note: 'quality over noisy keyword stuffing',
+    title: 'Ranked shortlists that explain the "why"',
+    summary: 'Every candidate match includes transparent reasoning so hiring teams stay in control and candidates are evaluated fairly.',
+    chip: 'Match Engine',
+    bg: 'bg-[#EFEDF4]'
+  },
+  {
+    id: 'studio',
+    label: '03 · Interview Studio',
+    note: 'relaxed, prepared conversations',
+    title: 'Schedule, prep, and run interviews in one place',
+    summary: 'Automated reminders, role-tailored interview questions, and shared scorecards keep every conversation human and unhurried.',
+    chip: 'Interview Kit',
+    bg: 'bg-[#FFB7B2]/25'
+  }
+]
+
+function useRevealOnScroll() {
+  useEffect(() => {
+    const nodes = document.querySelectorAll('.reveal')
+    if (!nodes.length) return
+    if (typeof IntersectionObserver === 'undefined') {
+      nodes.forEach((node) => node.classList.add('is-visible'))
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.12 }
+    )
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [])
+}
 
 function Header() {
   const { user } = useAuth()
-  const workspacePath = user?.role === 'admin' ? '/admin/dashboard' : user?.role === 'recruiter' ? '/recruiter/dashboard' : '/candidate/dashboard'
-  return <header className="sticky top-0 z-30 border-b border-[#e9e5dc] bg-[#fdfcf8]/95 backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-    <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#1e293b]"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#1e293b] text-white"><BriefcaseBusiness size={19}/></span>HireMate <span className="text-xs font-medium text-[#64748b]">AI</span></Link>
-    <nav className="hidden items-center gap-8 md:flex">{navLinks.map(([label, path]) => <Link key={label} to={path} className="text-sm font-medium text-[#334155] transition hover:text-[#e11d48]">{label}{['Platform','Solutions'].includes(label) && <ChevronDown className="ml-1 inline" size={14}/>}</Link>)}</nav>
-    <div className="flex items-center gap-3">{user ? <Link to={workspacePath} className="rounded-xl bg-[#1e293b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#334155]">Open workspace <ArrowRight className="ml-1 inline" size={15}/></Link> : <><Link to="/login" className="hidden px-3 py-2 text-sm font-semibold text-[#334155] sm:inline">Sign in</Link><Link to="/register?role=recruiter" className="rounded-xl bg-[#1e293b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#334155]">Schedule a demo <ArrowRight className="ml-1 inline" size={15}/></Link></>}</div>
-  </div></header>
+  const [openMenu, setOpenMenu] = useState(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [mobileSection, setMobileSection] = useState('platform')
+  const navRef = useRef(null)
+
+  const workspacePath =
+    user?.role === 'admin'
+      ? '/admin/dashboard'
+      : user?.role === 'recruiter'
+        ? '/recruiter/dashboard'
+        : '/candidate/dashboard'
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setOpenMenu(null)
+      }
+    }
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setOpenMenu(null)
+        setMobileOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
+
+  const toggleMenu = (name) => {
+    setOpenMenu((prev) => (prev === name ? null : name))
+  }
+
+  return (
+    <header ref={navRef} className="sticky top-0 z-40 border-b border-[#EAE6DD] bg-[#FDFCF8]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          onClick={() => { setOpenMenu(null); setMobileOpen(false) }}
+          className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-[#232625]"
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[#FFB7B2] text-[#232625] shadow-sm">
+            <BriefcaseBusiness size={18} />
+          </span>
+          <span>HireMate</span>
+          <span className="rounded-full bg-[#E8EFE8] px-2 py-0.5 text-[11px] font-medium text-[#4A6352]">
+            calm AI
+          </span>
+        </Link>
+
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu('platform')}
+              aria-expanded={openMenu === 'platform'}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                openMenu === 'platform'
+                  ? 'bg-[#EFEDF4] text-[#232625]'
+                  : 'text-[#4A4F4C] hover:bg-[#EFEDF4]/60 hover:text-[#232625]'
+              }`}
+            >
+              Platform
+              <ChevronDown
+                size={14}
+                className={`transition-transform duration-200 ${openMenu === 'platform' ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {openMenu === 'platform' && (
+              <div className="absolute left-0 top-full mt-3 w-[26rem] rounded-3xl border border-[#EAE6DD] bg-white/95 p-3 shadow-[0_24px_60px_-24px_rgba(35,38,37,0.18)] backdrop-blur-lg animate-fade-up">
+                <div className="mb-2 flex items-center justify-between px-3 pt-1">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#646A67]">
+                    Core Platform
+                  </span>
+                  <span className="font-hand text-lg text-[#E58C86]">built for focus</span>
+                </div>
+                <div className="grid gap-1.5">
+                  {platformItems.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <Link
+                        key={item.title}
+                        to={item.to}
+                        onClick={() => setOpenMenu(null)}
+                        className="flex items-start gap-3 rounded-2xl p-3 transition hover:bg-[#FDFCF8]"
+                      >
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${item.tone}`}>
+                          <Icon size={17} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-[#232625]">{item.title}</p>
+                            <span className="rounded-full bg-[#F5F2EB] px-2 py-0.5 text-[10px] font-medium text-[#646A67]">
+                              {item.badge}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs leading-relaxed text-[#646A67]">{item.desc}</p>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu('solutions')}
+              aria-expanded={openMenu === 'solutions'}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                openMenu === 'solutions'
+                  ? 'bg-[#E8EFE8] text-[#232625]'
+                  : 'text-[#4A4F4C] hover:bg-[#E8EFE8]/70 hover:text-[#232625]'
+              }`}
+            >
+              Solutions
+              <ChevronDown
+                size={14}
+                className={`transition-transform duration-200 ${openMenu === 'solutions' ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {openMenu === 'solutions' && (
+              <div className="absolute left-0 top-full mt-3 w-[24rem] rounded-3xl border border-[#EAE6DD] bg-white/95 p-3 shadow-[0_24px_60px_-24px_rgba(35,38,37,0.18)] backdrop-blur-lg animate-fade-up">
+                <div className="mb-2 flex items-center justify-between px-3 pt-1">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#646A67]">
+                    Choose your path
+                  </span>
+                  <span className="font-hand text-lg text-[#4A6352]">two calm spaces</span>
+                </div>
+                <div className="grid gap-1.5">
+                  {solutionItems.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <Link
+                        key={item.title}
+                        to={item.to}
+                        onClick={() => setOpenMenu(null)}
+                        className="flex items-start gap-3 rounded-2xl p-3 transition hover:bg-[#FDFCF8]"
+                      >
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${item.tone}`}>
+                          <Icon size={17} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-[#232625]">{item.title}</p>
+                            <span className="rounded-full bg-[#F5F2EB] px-2 py-0.5 text-[10px] font-medium text-[#646A67]">
+                              {item.pill}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs leading-relaxed text-[#646A67]">{item.desc}</p>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Link
+            to="/about"
+            onClick={() => setOpenMenu(null)}
+            className="text-sm font-medium text-[#4A4F4C] transition hover:text-[#232625]"
+          >
+            Our approach
+          </Link>
+          <Link
+            to="/pricing"
+            onClick={() => setOpenMenu(null)}
+            className="text-sm font-medium text-[#4A4F4C] transition hover:text-[#232625]"
+          >
+            Pricing
+          </Link>
+        </nav>
+
+        <div className="hidden items-center gap-2.5 md:flex">
+          {user ? (
+            <Link
+              to={workspacePath}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#232625] px-4 py-2 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+            >
+              Open workspace <ArrowRight size={15} />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-full px-4 py-2 text-sm font-medium text-[#4A4F4C] transition hover:bg-[#EFEDF4]/60 hover:text-[#232625]"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register?role=recruiter"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#232625] px-4 py-2 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+              >
+                Get started <ArrowRight size={15} />
+              </Link>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((prev) => !prev)}
+          className="grid h-10 w-10 place-items-center rounded-full border border-[#EAE6DD] bg-white text-[#232625] md:hidden"
+        >
+          {mobileOpen ? <X size={19} /> : <Menu size={19} />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div className="border-t border-[#EAE6DD] bg-[#FDFCF8] px-4 pb-6 pt-3 md:hidden animate-fade-up">
+          <div className="space-y-2">
+            <div className="rounded-2xl border border-[#EAE6DD] bg-white p-2">
+              <button
+                type="button"
+                onClick={() => setMobileSection(mobileSection === 'platform' ? '' : 'platform')}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-semibold text-[#232625]"
+              >
+                <span>Platform</span>
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform ${mobileSection === 'platform' ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {mobileSection === 'platform' && (
+                <div className="mt-1 grid gap-1 border-t border-[#F2EFE8] pt-2">
+                  {platformItems.map((item) => (
+                    <Link
+                      key={item.title}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-xl px-3 py-2 text-sm text-[#4A4F4C] hover:bg-[#FDFCF8]"
+                    >
+                      <span className="font-medium text-[#232625]">{item.title}</span>
+                      <span className="block text-xs text-[#646A67]">{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[#EAE6DD] bg-white p-2">
+              <button
+                type="button"
+                onClick={() => setMobileSection(mobileSection === 'solutions' ? '' : 'solutions')}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-semibold text-[#232625]"
+              >
+                <span>Solutions</span>
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform ${mobileSection === 'solutions' ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {mobileSection === 'solutions' && (
+                <div className="mt-1 grid gap-1 border-t border-[#F2EFE8] pt-2">
+                  {solutionItems.map((item) => (
+                    <Link
+                      key={item.title}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-xl px-3 py-2 text-sm text-[#4A4F4C] hover:bg-[#FDFCF8]"
+                    >
+                      <span className="font-medium text-[#232625]">{item.title}</span>
+                      <span className="block text-xs text-[#646A67]">{item.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Link
+                to="/about"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-2xl border border-[#EAE6DD] bg-white px-4 py-3 text-center text-sm font-medium text-[#232625]"
+              >
+                Our approach
+              </Link>
+              <Link
+                to="/pricing"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-2xl border border-[#EAE6DD] bg-white px-4 py-3 text-center text-sm font-medium text-[#232625]"
+              >
+                Pricing
+              </Link>
+            </div>
+
+            <div className="grid gap-2 pt-2">
+              {user ? (
+                <Link
+                  to={workspacePath}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-full bg-[#232625] px-4 py-3 text-center text-sm font-medium text-[#FDFCF8]"
+                >
+                  Open workspace
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-full border border-[#EAE6DD] bg-white px-4 py-3 text-center text-sm font-medium text-[#232625]"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    to="/register?role=recruiter"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-full bg-[#232625] px-4 py-3 text-center text-sm font-medium text-[#FDFCF8]"
+                  >
+                    Get started free
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  )
 }
+
+const CURRENT_YEAR = new Date().getFullYear()
 
 function Footer() {
-  return <footer className="border-t border-[#e8e4db] bg-white"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 md:grid-cols-4 lg:px-8"><div><Link to="/" className="font-bold text-[#1e293b]">HireMate AI</Link><p className="mt-3 max-w-xs text-sm leading-6 text-slate-500">A more thoughtful way to find the people who move your business forward.</p></div><div><h3 className="font-semibold">Platform</h3><div className="mt-3 grid gap-2 text-sm text-slate-500"><Link to="/solutions">For recruiters</Link><Link to="/solutions">For candidates</Link><Link to="/pricing">Plans & pricing</Link></div></div><div><h3 className="font-semibold">Company</h3><div className="mt-3 grid gap-2 text-sm text-slate-500"><Link to="/about">Our approach</Link><Link to="/about">Contact</Link></div></div><div><h3 className="font-semibold">Get started</h3><div className="mt-3 grid gap-2 text-sm text-slate-500"><Link to="/register?role=recruiter">Create recruiter account</Link><Link to="/register?role=candidate">Create candidate account</Link></div></div></div><div className="border-t border-slate-100 px-5 py-4 text-center text-xs text-slate-400">© {new Date().getFullYear()} HireMate. Built for better hiring.</div></footer>
+  return (
+    <footer className="border-t border-[#EAE6DD] bg-white/80">
+      <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:grid-cols-2 md:grid-cols-4 lg:px-8">
+        <div>
+          <Link to="/" className="flex items-center gap-2 font-semibold text-[#232625]">
+            <span className="grid h-7 w-7 place-items-center rounded-xl bg-[#FFB7B2] text-[#232625]">
+              <BriefcaseBusiness size={14} />
+            </span>
+            HireMate AI
+          </Link>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-[#646A67]">
+            A calmer, more thoughtful way to find the people who move your work forward.
+          </p>
+          <p className="font-hand mt-2 text-xl text-[#E58C86]">breathe easy, hire well</p>
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold text-[#232625]">Platform</h3>
+          <div className="mt-3 grid gap-2 text-sm text-[#646A67]">
+            <Link to="/solutions" className="hover:text-[#232625]">For recruiters</Link>
+            <Link to="/solutions" className="hover:text-[#232625]">For candidates</Link>
+            <Link to="/pricing" className="hover:text-[#232625]">Plans & pricing</Link>
+          </div>
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold text-[#232625]">Company</h3>
+          <div className="mt-3 grid gap-2 text-sm text-[#646A67]">
+            <Link to="/about" className="hover:text-[#232625]">Our approach</Link>
+            <Link to="/about" className="hover:text-[#232625]">Contact</Link>
+          </div>
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold text-[#232625]">Get started</h3>
+          <div className="mt-3 grid gap-2 text-sm text-[#646A67]">
+            <Link to="/register?role=recruiter" className="hover:text-[#232625]">Create recruiter account</Link>
+            <Link to="/register?role=candidate" className="hover:text-[#232625]">Create candidate account</Link>
+          </div>
+        </div>
+      </div>
+      <div className="border-t border-[#F0ECE3] px-5 py-4 text-center text-xs text-[#646A67]">
+        © {CURRENT_YEAR} HireMate. Designed for calm, human-centered hiring.
+      </div>
+    </footer>
+  )
 }
 
-function MarketingShell({ children }) { return <div className="min-h-screen bg-[#fdfcf8] text-[#1e293b]"><Header/>{children}<Footer/></div> }
+function MarketingShell({ children }) {
+  useRevealOnScroll()
+  return (
+    <div className="relative min-h-screen bg-[#FDFCF8] text-[#232625]">
+      <div className="grain-overlay" aria-hidden="true" />
+      <Header />
+      {children}
+      <Footer />
+    </div>
+  )
+}
 
 function SearchPreview() {
   const [portal, setPortal] = useState('recruiter')
   const [query, setQuery] = useState('Senior product designer')
   const [searched, setSearched] = useState(false)
   const recruiter = portal === 'recruiter'
-  return <section className="mx-auto -mt-1 max-w-5xl px-5 pb-16">
-    <div className="mx-auto mb-8 flex w-fit rounded-full border border-slate-200 bg-white p-1 shadow-sm" role="tablist" aria-label="Choose your portal">
-      {['recruiter','candidate'].map(role => <button role="tab" aria-selected={portal===role} key={role} onClick={() => setPortal(role)} className={`rounded-full px-6 py-3 text-sm font-semibold transition ${portal===role ? 'bg-[#1e293b] text-white shadow' : 'text-slate-600 hover:bg-slate-50'}`}>For {role === 'recruiter' ? 'Recruiters' : 'Candidates'}</button>)}
-    </div>
-    <div className="rounded-3xl border border-[#e5e1d8] bg-white p-5 shadow-[0_24px_80px_-42px_rgba(30,41,59,.3)] sm:p-8">
-      <form className="flex flex-col gap-3 sm:flex-row" onSubmit={event => { event.preventDefault(); setSearched(true) }}><label className="flex flex-1 items-center gap-3 rounded-xl border border-slate-200 px-4 focus-within:ring-2 focus-within:ring-slate-300"><Search size={20} className="shrink-0 text-slate-400"/><input aria-label="Search roles or skills" value={query} onChange={event => setQuery(event.target.value)} className="w-full border-0 py-4 text-sm outline-none" placeholder={recruiter ? 'Search roles, skills, or candidate background…' : 'Search roles, skills, or companies…'}/></label><button className="rounded-xl bg-[#1e293b] px-7 py-4 text-sm font-semibold text-white hover:bg-slate-700">{recruiter ? 'Search talent' : 'Find a role'} <ArrowRight className="ml-1 inline" size={16}/></button></form>
-      <div className="mt-6 flex items-center justify-between"><h2 className="font-semibold">{searched ? `Preview for “${query || 'your search'}”` : 'Live search preview'}</h2><span className="text-xs font-medium uppercase tracking-wider text-slate-400">Example profile</span></div>
-      <article className="mt-3 grid gap-5 rounded-2xl border border-[#e8e4db] bg-[#fdfcf8] p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6"><div className="flex gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#e8edf2] text-xl font-semibold text-[#536273]">{recruiter ? 'JC' : 'HM'}</div><div><p className="font-semibold">{recruiter ? 'Julian Carter — Lead Frontend Engineer' : 'Senior Product Designer — Northstar Labs'}</p><div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><strong className="text-[#1e293b]">{recruiter ? '96%' : 'Strong'} match</strong><span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700">{recruiter ? 'Actively seeking' : 'Recommended for you'}</span></div><p className="mt-3 text-xs font-medium text-slate-500">{recruiter ? 'Verified skill signals' : 'Role highlights'}</p><div className="mt-2 flex flex-wrap gap-2">{(recruiter ? ['React','TypeScript','System design','UI / UX'] : ['Product strategy','Research','Remote friendly']).map(skill => <span key={skill} className="rounded-md bg-[#edf1f5] px-2.5 py-1 text-xs text-[#334155]">{skill}</span>)}</div></div></div><div className="flex gap-5 border-t border-slate-200 pt-4 text-center sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0"><div><ShieldCheck className="mx-auto text-[#1e293b]" size={19}/><p className="mt-1 text-xs text-slate-500">Skills verified</p></div><div><BadgeCheck className="mx-auto text-[#1e293b]" size={19}/><p className="mt-1 text-xs text-slate-500">Human reviewed</p></div></div></article>
-      <p className="mt-4 text-center text-xs text-slate-400">Illustrative preview · Match scores and profile details are examples.</p>
-    </div>
-  </section>
+
+  return (
+    <section className="reveal mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+      <div
+        className="mx-auto mb-7 flex w-fit rounded-full border border-[#EAE6DD] bg-white p-1.5 shadow-sm"
+        role="tablist"
+        aria-label="Choose your portal"
+      >
+        {['recruiter', 'candidate'].map((role) => (
+          <button
+            role="tab"
+            aria-selected={portal === role}
+            key={role}
+            onClick={() => setPortal(role)}
+            className={`rounded-full px-5 py-2.5 text-sm font-medium transition sm:px-6 ${
+              portal === role
+                ? 'bg-[#232625] text-[#FDFCF8] shadow-sm'
+                : 'text-[#646A67] hover:bg-[#FDFCF8]'
+            }`}
+          >
+            For {role === 'recruiter' ? 'Recruiters' : 'Candidates'}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-[2rem] border border-[#EAE6DD] bg-white/95 p-4 shadow-[0_24px_70px_-38px_rgba(35,38,37,0.18)] backdrop-blur sm:p-8">
+        <form
+          className="flex flex-col gap-3 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault()
+            setSearched(true)
+          }}
+        >
+          <label className="flex flex-1 items-center gap-3 rounded-2xl border border-[#EAE6DD] bg-[#FDFCF8] px-4 focus-within:ring-2 focus-within:ring-[#FFB7B2]">
+            <Search size={19} className="shrink-0 text-[#646A67]" />
+            <input
+              aria-label="Search roles or skills"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="w-full border-0 bg-transparent py-3.5 text-sm text-[#232625] outline-none"
+              placeholder={
+                recruiter
+                  ? 'Search roles, skills, or candidate background…'
+                  : 'Search roles, skills, or companies…'
+              }
+            />
+          </label>
+          <button className="rounded-2xl bg-[#232625] px-6 py-3.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]">
+            {recruiter ? 'Search talent' : 'Find a role'} <ArrowRight className="ml-1 inline" size={16} />
+          </button>
+        </form>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[#232625] sm:text-base">
+            {searched ? `Preview for “${query || 'your search'}”` : 'Live search preview'}
+          </h2>
+          <span className="rounded-full bg-[#EFEDF4] px-3 py-1 text-[11px] font-medium text-[#5B5372]">
+            Example profile
+          </span>
+        </div>
+
+        <article className="mt-3 grid gap-5 rounded-3xl border border-[#EAE6DD] bg-[#FDFCF8] p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#E8EFE8] text-lg font-semibold text-[#4A6352]">
+              {recruiter ? 'JC' : 'HM'}
+            </div>
+            <div>
+              <p className="font-semibold text-[#232625]">
+                {recruiter
+                  ? 'Julian Carter — Lead Frontend Engineer'
+                  : 'Senior Product Designer — Northstar Labs'}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <strong className="text-[#232625]">{recruiter ? '96%' : 'Strong'} match</strong>
+                <span className="rounded-full bg-[#FFB7B2]/40 px-3 py-1 text-xs font-medium text-[#232625]">
+                  {recruiter ? 'Actively seeking' : 'Recommended for you'}
+                </span>
+              </div>
+              <p className="mt-3 text-xs font-medium text-[#646A67]">
+                {recruiter ? 'Verified skill signals' : 'Role highlights'}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(recruiter
+                  ? ['React', 'TypeScript', 'System design', 'UI / UX']
+                  : ['Product strategy', 'Research', 'Remote friendly']
+                ).map((skill) => (
+                  <span
+                    key={skill}
+                    className="rounded-full bg-[#EFEDF4] px-3 py-1 text-xs text-[#5B5372]"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-around gap-5 border-t border-[#EAE6DD] pt-4 text-center sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+            <div>
+              <ShieldCheck className="mx-auto text-[#4A6352]" size={19} />
+              <p className="mt-1 text-xs text-[#646A67]">Skills verified</p>
+            </div>
+            <div>
+              <BadgeCheck className="mx-auto text-[#5B5372]" size={19} />
+              <p className="mt-1 text-xs text-[#646A67]">Human reviewed</p>
+            </div>
+          </div>
+        </article>
+        <p className="mt-4 text-center text-xs text-[#646A67]">
+          Illustrative preview · Match scores and profile details are examples.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+function VideoShowcase() {
+  const [activeId, setActiveId] = useState('signal')
+  const [playing, setPlaying] = useState(true)
+  const videoRef = useRef(null)
+  const current = walkthroughChapters.find((c) => c.id === activeId) || walkthroughChapters[0]
+
+  const togglePlayback = () => {
+    const el = videoRef.current
+    if (!el) return
+    if (el.paused) {
+      el.play().catch(() => {})
+      setPlaying(true)
+    } else {
+      el.pause()
+      setPlaying(false)
+    }
+  }
+
+  return (
+    <section className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <div className="rounded-[2.25rem] border border-[#EAE6DD] bg-white/90 p-5 shadow-[0_24px_70px_-40px_rgba(35,38,37,0.16)] sm:p-10">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <span className="font-hand text-2xl text-[#E58C86]">see it in motion</span>
+            <h2 className="mt-1 text-3xl font-semibold tracking-tight text-[#232625] sm:text-4xl">
+              A softer rhythm for every hiring step.
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {walkthroughChapters.map((chapter) => (
+              <button
+                key={chapter.id}
+                type="button"
+                onClick={() => setActiveId(chapter.id)}
+                className={`rounded-full px-4 py-2 text-xs font-medium transition sm:text-sm ${
+                  activeId === chapter.id
+                    ? 'bg-[#232625] text-[#FDFCF8]'
+                    : 'bg-[#FDFCF8] text-[#646A67] border border-[#EAE6DD] hover:bg-[#EFEDF4]/60'
+                }`}
+              >
+                {chapter.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1.25fr_0.9fr] lg:items-center">
+          <div className="relative overflow-hidden rounded-3xl border border-[#EAE6DD] bg-[#EFEDF4]">
+            <video
+              ref={videoRef}
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="aspect-video w-full object-cover opacity-85"
+              src="https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-laptop-in-a-bright-room-4847-large.mp4"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#232625]/55 via-transparent to-[#FDFCF8]/20" />
+            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
+              <div className="rounded-2xl bg-[#FDFCF8]/90 px-4 py-2.5 backdrop-blur">
+                <p className="text-xs font-semibold text-[#232625]">{current.chip}</p>
+                <p className="font-hand text-lg leading-none text-[#E58C86]">{current.note}</p>
+              </div>
+              <button
+                type="button"
+                onClick={togglePlayback}
+                aria-label={playing ? 'Pause preview video' : 'Play preview video'}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FDFCF8]/95 text-[#232625] shadow-md transition hover:scale-105"
+              >
+                {playing ? <Pause size={17} /> : <Play size={17} className="ml-0.5" />}
+              </button>
+            </div>
+          </div>
+
+          <div className={`rounded-3xl border border-[#EAE6DD] p-6 sm:p-8 ${current.bg} transition-colors duration-300`}>
+            <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-[#232625]">
+              {current.label}
+            </span>
+            <h3 className="mt-4 text-2xl font-semibold leading-snug text-[#232625]">
+              {current.title}
+            </h3>
+            <p className="mt-3 text-sm leading-7 text-[#4A4F4C]">{current.summary}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/register?role=recruiter"
+                className="inline-flex items-center gap-2 rounded-full bg-[#232625] px-5 py-2.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+              >
+                Try it free <ArrowRight size={15} />
+              </Link>
+              <Link
+                to="/solutions"
+                className="inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/85 px-5 py-2.5 text-sm font-medium text-[#232625] transition hover:bg-white"
+              >
+                See workflows
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 export function LandingPage() {
-  return <MarketingShell><main>
-    <section className="relative overflow-hidden px-5 pb-16 pt-16 text-center sm:pt-24"><div className="absolute left-1/2 top-8 -z-0 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-[#eeeae0] blur-3xl"/><div className="relative mx-auto max-w-5xl"><p className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-[#e7e2d8] bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[.16em] text-slate-600"><Sparkles size={15}/> Hiring, with better signal</p><h1 className="font-serif text-5xl font-medium leading-[1.04] tracking-[-.045em] text-[#111827] sm:text-7xl lg:text-[5.8rem]">AI-powered recruiting.<br/><span className="italic">Human-centered matching.</span></h1><p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-slate-600">A modern workspace to source, evaluate, and connect with the right people—without losing the human side of hiring.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><Link to="/register?role=recruiter" className="rounded-xl bg-[#1e293b] px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-700">Build your hiring pipeline <ArrowRight className="ml-2 inline" size={16}/></Link><Link to="/solutions" className="rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-[#1e293b] hover:bg-slate-50">Explore the platform</Link></div></div></section>
-    <SearchPreview/>
-    <section className="border-y border-[#e9e5dc] bg-white py-14"><div className="mx-auto grid max-w-6xl gap-8 px-5 text-center sm:grid-cols-3"><div><p className="font-serif text-3xl">One clear view</p><p className="mt-2 text-sm text-slate-500">Keep roles, applicants, and conversations together.</p></div><div><p className="font-serif text-3xl">Better signal</p><p className="mt-2 text-sm text-slate-500">Use AI insights to focus your team’s attention.</p></div><div><p className="font-serif text-3xl">Human decisions</p><p className="mt-2 text-sm text-slate-500">People stay in control at every step.</p></div></div></section>
-    <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8"><div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-center"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-rose-700">A better way to hire</p><h2 className="mt-4 font-serif text-4xl leading-tight sm:text-5xl">From first search to a confident yes.</h2><p className="mt-5 leading-7 text-slate-600">Great hiring is a series of thoughtful decisions. HireMate brings sourcing, applications, resume insights, and interview planning into one focused workflow.</p><Link to="/about" className="mt-6 inline-flex items-center gap-2 font-semibold">Our approach <ArrowRight size={16}/></Link></div><div className="grid gap-4 sm:grid-cols-2">{[[Target,'Find the right fit','Search roles and surface relevant candidate signals.'],[WandSparkles,'Make sense of resumes','Turn resume details into structured insights.'],[Users,'Keep your team aligned','Track applicants and move conversations forward.'],[Compass,'Run better interviews','Plan interviews and use a consistent interview kit.']].map(([Icon,title,body])=><article key={title} className="rounded-2xl border border-[#e8e4db] bg-white p-6"><Icon size={22} className="text-rose-700"/><h3 className="mt-5 font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}</div></div></section>
-    <section className="bg-[#1e293b] px-5 py-16 text-white"><div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 sm:flex-row sm:items-center"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-rose-200">Start with the essentials</p><h2 className="mt-3 font-serif text-3xl sm:text-4xl">A hiring workspace that grows with you.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Start free, explore the workflow, and choose a paid plan when your team is ready.</p></div><Link to="/pricing" className="shrink-0 rounded-xl bg-white px-5 py-3 font-semibold text-[#1e293b]">See plans <ArrowRight className="ml-2 inline" size={16}/></Link></div></section>
-  </main></MarketingShell>
+  return (
+    <MarketingShell>
+      <main>
+        <section className="relative overflow-hidden px-4 pb-14 pt-14 text-center sm:px-6 sm:pt-20">
+          <div className="pointer-events-none absolute -left-24 top-8 h-72 w-72 rounded-full bg-[#FFB7B2]/35 blur-3xl animate-float" />
+          <div className="pointer-events-none absolute -right-20 top-12 h-80 w-80 rounded-full bg-[#E8EFE8] blur-3xl animate-float-slow" />
+          <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-[#EFEDF4] blur-3xl" />
+
+          <div className="relative mx-auto max-w-4xl animate-fade-up">
+            <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/85 px-4 py-1.5 text-xs font-medium text-[#4A6352] shadow-sm">
+              <Sparkles size={14} className="text-[#E58C86]" /> Calm, human-centered recruiting
+            </p>
+            <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-[#232625] sm:text-6xl lg:text-[4.5rem]">
+              AI-powered recruiting,
+              <br />
+              <span className="font-hand text-5xl font-normal text-[#E58C86] sm:text-7xl lg:text-[5.25rem]">
+                without the overwhelm.
+              </span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-[#646A67] sm:text-lg sm:leading-8">
+              A warm, focused workspace to source, evaluate, and connect with the right people—designed to reduce noise and keep hiring human.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                to="/register?role=recruiter"
+                className="w-full rounded-full bg-[#232625] px-7 py-3.5 text-sm font-medium text-[#FDFCF8] shadow-sm transition hover:bg-[#3A3F3D] sm:w-auto"
+              >
+                Start hiring calmly <ArrowRight className="ml-1.5 inline" size={16} />
+              </Link>
+              <Link
+                to="/register?role=candidate"
+                className="w-full rounded-full border border-[#EAE6DD] bg-white/90 px-7 py-3.5 text-sm font-medium text-[#232625] transition hover:bg-[#E8EFE8]/70 sm:w-auto"
+              >
+                I’m looking for a role
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <SearchPreview />
+
+        <section className="reveal border-y border-[#EAE6DD] bg-white/75 py-12">
+          <div className="mx-auto grid max-w-6xl gap-6 px-5 text-center sm:grid-cols-3">
+            <div className="rounded-3xl bg-[#E8EFE8]/60 p-6">
+              <p className="text-xl font-semibold text-[#232625]">One calm view</p>
+              <p className="mt-2 text-sm text-[#646A67]">Keep roles, applicants, and notes together without tab chaos.</p>
+            </div>
+            <div className="rounded-3xl bg-[#EFEDF4]/80 p-6">
+              <p className="text-xl font-semibold text-[#232625]">Clearer signal</p>
+              <p className="mt-2 text-sm text-[#646A67]">Use gentle AI summaries to focus your team’s energy.</p>
+            </div>
+            <div className="rounded-3xl bg-[#FFB7B2]/25 p-6">
+              <p className="text-xl font-semibold text-[#232625]">Human decisions</p>
+              <p className="mt-2 text-sm text-[#646A67]">People—not opaque black-box scores—make the call.</p>
+            </div>
+          </div>
+        </section>
+
+        <VideoShowcase />
+
+        <section className="reveal mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+            <div>
+              <span className="font-hand text-2xl text-[#E58C86]">a gentler workflow</span>
+              <h2 className="mt-2 text-3xl font-semibold leading-tight text-[#232625] sm:text-4xl">
+                From first hello to a confident yes.
+              </h2>
+              <p className="mt-4 leading-7 text-[#646A67]">
+                Great hiring is a series of thoughtful conversations. HireMate brings sourcing, resume insights, and interview planning into one breathable space.
+              </p>
+              <Link
+                to="/about"
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#E8EFE8] px-5 py-2.5 text-sm font-medium text-[#4A6352] transition hover:bg-[#dce7dc]"
+              >
+                Read our approach <ArrowRight size={15} />
+              </Link>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                [Target, 'Find the right fit', 'Search roles and surface relevant candidate signals.', 'bg-[#FFB7B2]/25'],
+                [WandSparkles, 'Make sense of resumes', 'Turn dense PDFs into structured, readable insights.', 'bg-[#E8EFE8]/70'],
+                [Users, 'Keep your team aligned', 'Track applicants and move conversations forward.', 'bg-[#EFEDF4]'],
+                [Compass, 'Run better interviews', 'Plan interviews with a calm, consistent kit.', 'bg-[#FFF3E6]']
+              ].map(([Icon, title, body, tint]) => (
+                <article
+                  key={title}
+                  className="rounded-3xl border border-[#EAE6DD] bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <span className={`inline-grid h-11 w-11 place-items-center rounded-2xl ${tint} text-[#232625]`}>
+                    <Icon size={20} />
+                  </span>
+                  <h3 className="mt-5 font-semibold text-[#232625]">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#646A67]">{body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="reveal mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-[2.25rem] border border-[#EAE6DD] bg-[#EFEDF4] px-6 py-12 sm:px-12">
+            <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#FFB7B2]/45 blur-2xl" />
+            <div className="relative flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+              <div>
+                <span className="font-hand text-2xl text-[#5B5372]">start at your own pace</span>
+                <h2 className="mt-1 text-3xl font-semibold text-[#232625] sm:text-4xl">
+                  A hiring workspace that breathes with you.
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-[#4A4F4C]">
+                  Start free, explore the workflow, and upgrade only when your team grows.
+                </p>
+              </div>
+              <Link
+                to="/pricing"
+                className="shrink-0 rounded-full bg-[#232625] px-6 py-3.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+              >
+                See plans <ArrowRight className="ml-1.5 inline" size={16} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+    </MarketingShell>
+  )
 }
 
 export function PricingPage() {
-  return <MarketingShell><main className="mx-auto max-w-7xl px-5 py-16 lg:px-8"><div className="mx-auto max-w-3xl text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-rose-700">Simple, transparent plans</p><h1 className="mt-4 font-serif text-5xl">Pricing that starts with your next hire.</h1><p className="mt-5 text-lg leading-8 text-slate-600">Explore the platform for free. Paid plans are planned launch pricing and can be refined as we learn what teams need.</p></div><div className="mt-12 grid gap-5 lg:grid-cols-3">{plans.map(plan=><article key={plan.name} className={`relative flex flex-col rounded-3xl border p-7 ${plan.highlighted?'border-[#1e293b] bg-[#1e293b] text-white shadow-xl':'border-[#e5e1d8] bg-white'}`}>{plan.highlighted&&<span className="absolute right-5 top-5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">Early access</span>}<h2 className="text-lg font-semibold">{plan.name}</h2><p className={`mt-2 min-h-12 text-sm ${plan.highlighted?'text-slate-300':'text-slate-500'}`}>{plan.description}</p><p className="mt-6 text-3xl font-bold">{plan.price}</p><p className={`mt-1 text-xs ${plan.highlighted?'text-slate-300':'text-slate-400'}`}>{plan.cadence}</p><ul className="mt-7 flex-1 space-y-3">{plan.features.map(feature=><li key={feature} className="flex gap-2 text-sm"><Check size={17} className={`shrink-0 ${plan.highlighted?'text-rose-200':'text-emerald-700'}`}/>{feature}</li>)}</ul><Link to="/register?role=recruiter" className={`mt-8 rounded-xl px-4 py-3 text-center text-sm font-semibold ${plan.highlighted?'bg-white text-[#1e293b]':'bg-[#1e293b] text-white'}`}>{plan.cta}</Link></article>)}</div><p className="mx-auto mt-8 max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-center text-sm text-amber-900">Subscriptions and online payments are not enabled yet. These plans are launch pricing concepts; create an account to discuss early access.</p><div className="mt-14 rounded-3xl bg-[#f0eee8] p-8 text-center"><h2 className="font-serif text-3xl">Questions before you choose?</h2><p className="mt-3 text-slate-600">Create a recruiter account to explore early access.</p><Link to="/register?role=recruiter" className="mt-5 inline-block rounded-xl bg-white px-5 py-3 text-sm font-semibold">Get started</Link></div></main></MarketingShell>
+  return (
+    <MarketingShell>
+      <main className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center animate-fade-up">
+          <span className="font-hand text-2xl text-[#E58C86]">simple, transparent plans</span>
+          <h1 className="mt-2 text-4xl font-semibold text-[#232625] sm:text-5xl">
+            Pricing that starts with your next hire.
+          </h1>
+          <p className="mt-4 text-base leading-7 text-[#646A67] sm:text-lg">
+            Explore the platform for free. Paid plans are planned launch pricing and can be refined as we learn what teams need.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          {plans.map((plan) => (
+            <article
+              key={plan.name}
+              className={`relative flex flex-col rounded-[2rem] border p-7 transition hover:-translate-y-0.5 ${
+                plan.highlighted
+                  ? 'border-[#FFB7B2] bg-[#FFF8F7] shadow-[0_24px_60px_-30px_rgba(229,140,134,0.35)]'
+                  : 'border-[#EAE6DD] bg-white'
+              }`}
+            >
+              {plan.highlighted && (
+                <span className="absolute right-5 top-5 rounded-full bg-[#FFB7B2]/45 px-3 py-1 text-xs font-semibold text-[#232625]">
+                  Early access
+                </span>
+              )}
+              <span className={`inline-block w-fit rounded-full px-3 py-1 text-xs font-medium text-[#232625] ${plan.accent}`}>
+                {plan.name}
+              </span>
+              <p className="mt-4 min-h-12 text-sm text-[#646A67]">{plan.description}</p>
+              <p className="mt-4 text-3xl font-semibold text-[#232625]">{plan.price}</p>
+              <p className="mt-1 text-xs text-[#646A67]">{plan.cadence}</p>
+              <ul className="mt-7 flex-1 space-y-3">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex gap-2.5 text-sm text-[#4A4F4C]">
+                    <Check size={17} className="shrink-0 text-[#4A6352]" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/register?role=recruiter"
+                className={`mt-8 rounded-full px-4 py-3 text-center text-sm font-medium transition ${
+                  plan.highlighted
+                    ? 'bg-[#232625] text-[#FDFCF8] hover:bg-[#3A3F3D]'
+                    : 'bg-[#E8EFE8] text-[#232625] hover:bg-[#dce7dc]'
+                }`}
+              >
+                {plan.cta}
+              </Link>
+            </article>
+          ))}
+        </div>
+
+        <p className="mx-auto mt-8 max-w-3xl rounded-2xl border border-[#EAE6DD] bg-[#EFEDF4]/60 p-4 text-center text-sm text-[#5B5372]">
+          Subscriptions and online payments are not enabled yet. These plans are launch pricing concepts; create an account to discuss early access.
+        </p>
+      </main>
+    </MarketingShell>
+  )
 }
 
-export function SolutionsPage() { return <MarketingShell><main><section className="mx-auto max-w-6xl px-5 py-20"><p className="text-xs font-bold uppercase tracking-[.18em] text-rose-700">One platform, two perspectives</p><h1 className="mt-4 max-w-4xl font-serif text-5xl leading-tight sm:text-6xl">A calmer, clearer way to move work forward.</h1><div className="mt-12 grid gap-6 md:grid-cols-2">{[[BriefcaseBusiness,'For hiring teams','Publish roles, review applicants, understand resumes, coordinate interviews, and keep each hiring decision in context.','/register?role=recruiter',['Job and applicant management','AI-assisted resume insights','Interview scheduling and kits']], [Compass,'For candidates','Discover roles, organize applications, understand your resume strengths, and prepare for interviews in one place.','/register?role=candidate',['Job discovery and applications','Resume analysis tools','Interview preparation']]].map(([Icon,title,copy,url,features])=><article key={title} className="rounded-3xl border border-[#e5e1d8] bg-white p-8 sm:p-10"><Icon className="text-rose-700" size={26}/><h2 className="mt-6 font-serif text-3xl">{title}</h2><p className="mt-4 leading-7 text-slate-600">{copy}</p><ul className="mt-6 space-y-3">{features.map(item=><li key={item} className="flex gap-2 text-sm"><Check size={17} className="text-emerald-700"/>{item}</li>)}</ul><Link to={url} className="mt-8 inline-flex items-center gap-2 font-semibold">Get started <ArrowRight size={16}/></Link></article>)}</div></section></main></MarketingShell> }
+export function SolutionsPage() {
+  return (
+    <MarketingShell>
+      <main>
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="animate-fade-up">
+            <span className="font-hand text-2xl text-[#E58C86]">one platform, two perspectives</span>
+            <h1 className="mt-2 max-w-4xl text-4xl font-semibold leading-tight text-[#232625] sm:text-5xl">
+              A calmer, clearer way to move work forward.
+            </h1>
+          </div>
 
-export function AboutPage() { return <MarketingShell><main><section className="mx-auto max-w-5xl px-5 py-20"><p className="text-xs font-bold uppercase tracking-[.18em] text-rose-700">Why HireMate</p><h1 className="mt-4 max-w-4xl font-serif text-5xl leading-tight sm:text-6xl">Hiring should feel more human, even when the work gets complex.</h1><p className="mt-7 max-w-3xl text-xl leading-9 text-slate-600">We’re building a focused hiring workspace that helps teams spend less time piecing together information and more time having useful conversations.</p><div className="mt-14 grid gap-5 sm:grid-cols-3">{[['Clarity','Give every role and application a clear next step.'],['Care','Keep people—not just scores—at the center of hiring.'],['Confidence','Use structured signals to support thoughtful decisions.']].map(([title,copy])=><article key={title} className="rounded-2xl border border-[#e5e1d8] bg-white p-6"><h2 className="font-serif text-2xl">{title}</h2><p className="mt-3 text-sm leading-6 text-slate-500">{copy}</p></article>)}</div><div className="mt-14 rounded-3xl bg-[#1e293b] p-8 text-white sm:p-12"><p className="text-xs font-bold uppercase tracking-[.18em] text-rose-200">Our promise</p><h2 className="mt-4 max-w-3xl font-serif text-3xl leading-snug sm:text-4xl">AI can help organize the signal. People make the decisions that shape a career.</h2><Link to="/solutions" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1e293b]">See how it works <ArrowRight size={16}/></Link></div></section></main></MarketingShell> }
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            {[
+              [
+                BriefcaseBusiness,
+                'For hiring teams',
+                'Publish roles, review applicants, understand resumes, coordinate interviews, and keep each hiring decision in context.',
+                '/register?role=recruiter',
+                ['Job and applicant management', 'AI-assisted resume insights', 'Interview scheduling and kits'],
+                'bg-[#E8EFE8]/55'
+              ],
+              [
+                Compass,
+                'For candidates',
+                'Discover roles, organize applications, understand your resume strengths, and prepare for interviews in one place.',
+                '/register?role=candidate',
+                ['Job discovery and applications', 'Resume analysis tools', 'Interview preparation'],
+                'bg-[#EFEDF4]/75'
+              ]
+            ].map(([Icon, title, copy, url, features, tint]) => (
+              <article key={title} className={`rounded-[2rem] border border-[#EAE6DD] p-8 sm:p-10 ${tint}`}>
+                <span className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-white text-[#232625] shadow-sm">
+                  <Icon size={22} />
+                </span>
+                <h2 className="mt-6 text-2xl font-semibold text-[#232625] sm:text-3xl">{title}</h2>
+                <p className="mt-3 leading-7 text-[#4A4F4C]">{copy}</p>
+                <ul className="mt-6 space-y-3">
+                  {features.map((item) => (
+                    <li key={item} className="flex gap-2.5 text-sm text-[#232625]">
+                      <Check size={17} className="shrink-0 text-[#4A6352]" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={url}
+                  className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#232625] px-5 py-2.5 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+                >
+                  Get started <ArrowRight size={15} />
+                </Link>
+              </article>
+            ))}
+          </div>
+
+          <div id="resume" className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {platformItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <div key={item.title} className="rounded-3xl border border-[#EAE6DD] bg-white p-5">
+                  <span className={`inline-grid h-10 w-10 place-items-center rounded-xl ${item.tone}`}>
+                    <Icon size={18} />
+                  </span>
+                  <h3 className="mt-4 font-semibold text-[#232625]">{item.title}</h3>
+                  <p className="mt-1.5 text-sm text-[#646A67]">{item.desc}</p>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      </main>
+    </MarketingShell>
+  )
+}
+
+export function AboutPage() {
+  return (
+    <MarketingShell>
+      <main>
+        <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
+          <div className="animate-fade-up">
+            <span className="font-hand text-2xl text-[#E58C86]">why HireMate</span>
+            <h1 className="mt-2 max-w-4xl text-4xl font-semibold leading-tight text-[#232625] sm:text-5xl">
+              Hiring should feel more human, even when the work gets complex.
+            </h1>
+            <p className="mt-6 max-w-3xl text-lg leading-8 text-[#646A67]">
+              We’re building a focused hiring workspace that helps teams spend less time piecing together information and more time having useful conversations.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-5 sm:grid-cols-3">
+            {[
+              ['Clarity', 'Give every role and application a clear next step.', 'bg-[#E8EFE8]/60'],
+              ['Care', 'Keep people—not just scores—at the center of hiring.', 'bg-[#FFB7B2]/25'],
+              ['Confidence', 'Use structured signals to support thoughtful decisions.', 'bg-[#EFEDF4]/80']
+            ].map(([title, copy, bg]) => (
+              <article key={title} className={`rounded-3xl border border-[#EAE6DD] p-6 ${bg}`}>
+                <h2 className="text-xl font-semibold text-[#232625]">{title}</h2>
+                <p className="mt-2 text-sm leading-6 text-[#4A4F4C]">{copy}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-12 rounded-[2rem] border border-[#EAE6DD] bg-[#EFEDF4] p-8 sm:p-12">
+            <span className="font-hand text-2xl text-[#5B5372]">our promise</span>
+            <h2 className="mt-2 max-w-3xl text-2xl font-semibold leading-snug text-[#232625] sm:text-4xl">
+              AI can help organize the signal. People make the decisions that shape a career.
+            </h2>
+            <Link
+              to="/solutions"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#232625] px-5 py-3 text-sm font-medium text-[#FDFCF8] transition hover:bg-[#3A3F3D]"
+            >
+              See how it works <ArrowRight size={16} />
+            </Link>
+          </div>
+        </section>
+      </main>
+    </MarketingShell>
+  )
+}

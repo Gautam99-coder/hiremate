@@ -51,9 +51,11 @@ export default function Sidebar({ role, mobileOpen = false, onNavigate = () => {
 
   return (
     <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 min-h-screen p-5 flex flex-col shrink-0 transition-transform md:sticky md:top-0 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
-      <Link to="/" className="flex items-center gap-2 text-blue-600 mb-10 px-2" aria-label="Visit HireMate home">
-        <BriefcaseBusiness size={27} />
-        <span className="text-xl font-bold">HireMate</span>
+      <Link to="/" className="flex items-center gap-2.5 text-[#232625] mb-10 px-2" aria-label="Visit HireMate home">
+        <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[#FFB7B2] text-[#232625] shadow-sm">
+          <BriefcaseBusiness size={19} />
+        </span>
+        <span className="text-xl font-semibold tracking-tight">HireMate</span>
       </Link>
 
       <p className="text-xs text-slate-400 uppercase font-semibold mb-3 px-3">

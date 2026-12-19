@@ -24,7 +24,7 @@ const startServer = async () => {
 
     await connectDB();
 
-    if (process.env.EMAIL_HOST && process.env.EMAIL_FROM) {
+    if (process.env.RESEND_API_KEY || process.env.BREVO_API_KEY || (process.env.EMAIL_HOST && process.env.EMAIL_FROM)) {
       try {
         await verifyEmailConnection();
       } catch (error) {

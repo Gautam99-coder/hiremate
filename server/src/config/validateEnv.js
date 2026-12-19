@@ -17,8 +17,9 @@ export const validateServerConfig = (env = process.env) => {
     }
   }
 
-  const emailConfigured = ['EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM'].every(key => env[key]?.trim())
-  if (!emailConfigured) warnings.push('Password-based registration, email verification, and password recovery require all SMTP settings and CLIENT_URL to be configured')
+  const smtpConfigured = ['EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM'].every(key => env[key]?.trim())
+  const apiEmailConfigured = Boolean((env.RESEND_API_KEY?.trim() || env.BREVO_API_KEY?.trim()) && env.EMAIL_FROM?.trim())
+  if (!smtpConfigured && !apiEmailConfigured) warnings.push('Password-based registration, email verification, and password recovery require RESEND_API_KEY / BREVO_API_KEY (recommended for Render) or SMTP settings and CLIENT_URL to be configured')
   const cloudinaryConfigured = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'].every(key => env[key]?.trim())
   if (!cloudinaryConfigured) warnings.push('Resume and avatar uploads are disabled until Cloudinary is configured')
   if (!env.GROQ_API_KEY?.trim()) warnings.push('AI-assisted features are disabled until GROQ_API_KEY is configured')

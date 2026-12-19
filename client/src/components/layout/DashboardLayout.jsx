@@ -12,8 +12,9 @@ export default function DashboardLayout({ role, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {sidebarOpen && <button aria-label="Close navigation" className="fixed inset-0 z-30 bg-slate-950/30 md:hidden" onClick={() => setSidebarOpen(false)} />}
+    <div className="relative min-h-screen bg-[#FDFCF8] flex overflow-x-hidden">
+      <div className="grain-overlay" aria-hidden="true" />
+      {sidebarOpen && <button aria-label="Close navigation" className="fixed inset-0 z-30 bg-[#232625]/30 backdrop-blur-xs md:hidden" onClick={() => setSidebarOpen(false)} />}
       <Sidebar role={role} mobileOpen={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
 
       <main className="flex-1 min-w-0">

@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BriefcaseBusiness, Eye, EyeOff, Sparkles } from 'lucide-react'
+import { BriefcaseBusiness, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import ThemeToggle from '../../components/common/ThemeToggle'
 
@@ -41,29 +41,35 @@ export default function Login() {
 
   return (
     <div className="relative min-h-screen bg-slate-50 flex">
-      <Link to="/" className="absolute left-5 top-5 z-10 inline-flex items-center gap-2 rounded-lg bg-white/90 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:text-rose-700"><span aria-hidden="true">←</span> Back to home</Link>
+      <div className="grain-overlay" aria-hidden="true" />
+      <Link to="/" className="absolute left-5 top-5 z-10 inline-flex items-center gap-2 rounded-full border border-[#EAE6DD] bg-white/90 px-3.5 py-2 text-sm font-medium text-[#232625] shadow-sm transition hover:bg-[#E8EFE8]"><span aria-hidden="true">←</span> Back to home</Link>
       <div className="absolute right-4 top-4 z-10"><ThemeToggle/></div>
-      <div className="hidden lg:flex lg:w-1/2 bg-blue-700 p-16 flex-col justify-between text-white">
-        <div className="flex items-center gap-3">
-          <BriefcaseBusiness size={30} />
-          <span className="text-2xl font-bold">HireMate</span>
+      <div className="relative hidden lg:flex lg:w-1/2 overflow-hidden bg-[#EFEDF4] p-16 flex-col justify-between text-[#232625] border-r border-[#EAE6DD]">
+        <div className="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-[#FFB7B2]/40 blur-3xl animate-float" />
+        <div className="pointer-events-none absolute -right-16 bottom-16 h-80 w-80 rounded-full bg-[#E8EFE8] blur-3xl animate-float-slow" />
+
+        <div className="relative flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#FFB7B2] text-[#232625] shadow-sm">
+            <BriefcaseBusiness size={20} />
+          </span>
+          <span className="text-2xl font-semibold tracking-tight">HireMate</span>
         </div>
 
-        <div>
-          <Sparkles size={34} className="mb-6 text-blue-200" />
-          <h1 className="text-5xl font-bold leading-tight">
+        <div className="relative">
+          <span className="font-hand text-3xl text-[#E58C86]">breathe easy</span>
+          <h1 className="mt-2 text-5xl font-semibold leading-tight text-[#232625]">
             Better hiring.
             <br />
-            Better careers.
+            Calmer careers.
           </h1>
-          <p className="mt-6 text-blue-100 text-lg max-w-md">
-            One intelligent platform connecting great companies
-            with exceptional talent.
+          <p className="mt-6 text-[#4A4F4C] text-lg max-w-md leading-relaxed">
+            One thoughtful platform connecting great teams
+            with exceptional talent—without the noise.
           </p>
         </div>
 
-        <p className="text-sm text-blue-200">
-          HireMate · AI-powered recruitment
+        <p className="relative text-sm text-[#646A67]">
+          HireMate · Human-centered recruiting
         </p>
       </div>
 

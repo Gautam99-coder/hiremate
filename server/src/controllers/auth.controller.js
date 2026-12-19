@@ -6,6 +6,7 @@ import crypto from 'node:crypto'
 import User from '../models/user.js'
 import cloudinary from '../config/cloudinary.js'
 import { verifyGoogleIdToken } from '../services/googleTokenService.js'
+import { getEmailProvider } from '../config/email.js'
 
 const configuredSameSite = (process.env.COOKIE_SAME_SITE || 'lax').toLowerCase()
 const sameSite = ['lax', 'strict', 'none'].includes(configuredSameSite)
@@ -62,7 +63,7 @@ export const register = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 12)
 
-    const emailConfigured = ['EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM', 'CLIENT_URL'].every(key => process.env[key]?.trim())
+    const emailConfigured = Boolean(getEmailProvider() && process.env.CLIENT_URL?.trim())
     if (!emailConfigured) return res.status(503).json({ success: false, message: 'Email verification is not configured. Please try again later.' })
 
     const verificationToken = crypto.randomBytes(32).toString('hex')
@@ -187,7 +188,7 @@ export const updateMe = async (req, res, next) => {
 
 export const requestPasswordReset = async (req, res, next) => {
   try {
-    const emailConfigured = ['EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM', 'CLIENT_URL'].every(key => process.env[key]?.trim())
+    const emailConfigured = Boolean(getEmailProvider() && process.env.CLIENT_URL?.trim())
     if (!emailConfigured) return res.status(503).json({ success: false, message: 'Password recovery email is not configured' })
     const email = req.body.email.trim().toLowerCase()
     const user = await User.findOne({ email })
@@ -233,7 +234,7 @@ export const resendVerification = async (req, res, next) => {
       user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
       await user.save()
       const clientUrl = process.env.CLIENT_URL?.split(',')[0]?.trim()
-      if (clientUrl && ['EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM'].every(key => process.env[key]?.trim())) {
+      if (clientUrl && getEmailProvider()) {
         const { sendEmail } = await import('../services/emailService.js')
         await sendEmail({ to: user.email, subject: 'Verify your HireMate email', html: `<p><a href="${clientUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(token)}">Verify your email</a></p><p>This link expires in 24 hours.</p>` })
       }

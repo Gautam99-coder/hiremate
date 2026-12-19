@@ -1,13 +1,12 @@
 import { Router } from 'express'
 import Groq from 'groq-sdk'
-import { protect } from '../middleware/auth.middleware.js'
-import { requireRole } from '../middleware/role.middleware.js'
+import { protect, authorize } from '../middleware/auth.middleware.js'
 import InterviewPrep from '../models/interviewPrep.js'
 import ResumeAnalysis from '../models/resumeAnalysis.js'
 
 const router = Router()
 
-router.use(protect, requireRole('candidate'))
+router.use(protect, authorize('candidate'))
 
 const buildFallbackQuestions = (topic, skills = []) => {
   const primarySkill = skills[0] || 'JavaScript'

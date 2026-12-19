@@ -63,19 +63,31 @@ export const register = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 12)
 
+    const skipVerification = process.env.SKIP_EMAIL_VERIFICATION === 'true'
     const emailConfigured = Boolean(getEmailProvider() && process.env.CLIENT_URL?.trim())
-    if (!emailConfigured) return res.status(503).json({ success: false, message: 'Email verification is not configured. Please try again later.' })
+    if (!skipVerification && !emailConfigured) return res.status(503).json({ success: false, message: 'Email verification is not configured. Please try again later.' })
 
-    const verificationToken = crypto.randomBytes(32).toString('hex')
+    const verificationToken = skipVerification ? null : crypto.randomBytes(32).toString('hex')
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
       role,
-      emailVerified: false,
-      emailVerificationTokenHash: crypto.createHash('sha256').update(verificationToken).digest('hex'),
-      emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      emailVerified: skipVerification,
+      ...(verificationToken ? {
+        emailVerificationTokenHash: crypto.createHash('sha256').update(verificationToken).digest('hex'),
+        emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      } : {})
     })
+
+    if (skipVerification) {
+      return res.status(201).json({
+        success: true,
+        verified: true,
+        message: 'Account created. You can sign in now.'
+      })
+    }
+
     const clientUrl = process.env.CLIENT_URL.split(',')[0].trim()
     const verificationUrl = `${clientUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(verificationToken)}`
     try {

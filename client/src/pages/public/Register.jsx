@@ -1,12 +1,13 @@
 
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BriefcaseBusiness } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import ThemeToggle from '../../components/common/ThemeToggle'
 
 export default function Register() {
   const { register } = useAuth()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
   const [loading, setLoading] = useState(false)
@@ -26,7 +27,11 @@ export default function Register() {
     setLoading(true)
 
     try {
-      await register(form)
+      const data = await register(form)
+      if (data?.verified) {
+        navigate('/login', { replace: true, state: { message: data.message || 'Account created. You can sign in now.' } })
+        return
+      }
       setSent(true)
     } catch (err) {
       setError(
